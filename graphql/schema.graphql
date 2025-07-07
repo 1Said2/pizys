@@ -1,0 +1,24 @@
+type User {
+    cedula: String!
+    nombre: String!
+    correo: String!
+    estado: Boolean!
+}
+
+# Nuevo: Tipo de entrada para crear un usuario
+input UserInput {
+    cedula: String!
+    nombre: String!
+    correo: String!
+    contrasena: String!
+}
+
+type Query {
+    me: User # Query para obtener el usuario actual (protegida)
+}
+
+type Mutation {
+    login(correo: String!, contrasena: String!): String! # Retorna el JWT
+    # Nuevo: Mutación para crear un usuario
+    createUser(input: UserInput!): User!
+}
