@@ -7,10 +7,9 @@ const jwt = require('jsonwebtoken');
 const fs = require('fs');
 const path = require('path');
 
-// RUTA AJUSTADA: Apunta a la nueva ubicación de resolvers.cjs
 const resolvers = require('./graphql/resolvers/resolvers.cjs'); 
 const db = require('./config/database.cjs');
-const User = require('./models/User.cjs');
+const { User, Role, Function } = require('./models/index.cjs'); // Especifica el archivo index.cjs
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -24,10 +23,10 @@ db.authenticate()
     .then(() => console.log('Base de datos conectada...'))
     .catch(err => console.error('Error al conectar a la base de datos:', err));
 
+// Sincronizar modelos con asociaciones
 db.sync({ alter: true })
     .then(() => console.log('Modelos sincronizados con la base de datos.'))
     .catch(err => console.error('Error al sincronizar modelos:', err));
-
 
 async function startApolloServer() {
     const server = new ApolloServer({

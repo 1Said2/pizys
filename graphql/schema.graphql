@@ -3,9 +3,24 @@ type User {
     nombre: String!
     correo: String!
     estado: Boolean!
+    roles: [Role!]!
+    permissions: [String!]!
 }
 
-# Nuevo: Tipo de entrada para crear un usuario
+type Role {
+    id: ID!
+    nombre: String!
+    descripcion: String
+    estado: Boolean!
+    funciones: [Function!]!
+}
+
+type Function {
+    id: ID!
+    nombre: String!
+    descripcion: String
+}
+
 input UserInput {
     cedula: String!
     nombre: String!
@@ -14,11 +29,16 @@ input UserInput {
 }
 
 type Query {
-    me: User # Query para obtener el usuario actual (protegida)
+    me: User
+    users: [User!]!
+    roles: [Role!]!
+    functions: [Function!]!
+    userPermissions: [String!]!
 }
 
 type Mutation {
-    login(correo: String!, contrasena: String!): String! # Retorna el JWT
-    # Nuevo: Mutación para crear un usuario
+    login(correo: String!, contrasena: String!): String!
     createUser(input: UserInput!): User!
+    assignRoleToUser(userCedula: String!, roleId: ID!): User!
+    removeRoleFromUser(userCedula: String!, roleId: ID!): User!
 }

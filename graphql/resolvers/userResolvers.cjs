@@ -1,6 +1,7 @@
 // PIZYS/graphql/resolvers/userResolvers.cjs
 const jwt = require('jsonwebtoken');
-const User = require('../../models/User.cjs'); // La ruta sigue siendo la misma desde esta ubicación
+const { User, Role, Function } = require('../../models/index.cjs'); // Especifica el archivo index.cjs
+const { getUserPermissions } = require('../../middleware/permissions.cjs');
 
 const userResolvers = {
     Query: {
@@ -8,16 +9,28 @@ const userResolvers = {
             if (!context.user) {
                 throw new Error('No autenticado');
             }
-            // Aquí puedes buscar el usuario de nuevo si quieres asegurar que siempre sea la data más reciente,
-            // o simplemente retornar context.user si confías en que el middleware ya lo cargó completamente.
-            // Para asegurar, podemos buscarlo de nuevo:
-            const user = await User.findByPk(context.user.cedula);
+            
+            const user = await User.findByPk(context.user.cedula, {
+                include: [{
+                    model: Role,
+                    as: 'roles',
+                    where: { estado: true },
+                    required: false,
+                    include: [{
+                        model: Function,
+                        as: 'funciones'
+                    }]
+                }]
+            });
+            
             if (!user || !user.estado) {
                 throw new Error('Usuario no encontrado o inactivo.');
             }
+            
             return user;
         }
     },
+    
     Mutation: {
         login: async (parent, { correo, contrasena }) => {
             const user = await User.findOne({ where: { correo } });
@@ -33,10 +46,11 @@ const userResolvers = {
             const token = jwt.sign(
                 { cedula: user.cedula },
                 process.env.JWT_SECRET,
-                { expiresIn: '1h' }
+                { expiresIn: '8h' }
             );
             return token;
         },
+        
         createUser: async (parent, { input }) => {
             try {
                 const newUser = await User.create(input);
@@ -53,6 +67,12 @@ const userResolvers = {
                 }
                 throw new Error('No se pudo crear el usuario. Por favor, inténtalo de nuevo.');
             }
+        }
+    },
+    
+    User: {
+        permissions: async (parent) => {
+            return await getUserPermissions(parent.cedula);
         }
     }
 };
