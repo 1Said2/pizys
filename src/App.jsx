@@ -2,13 +2,10 @@
 import React, { useState, useEffect } from 'react';
 import { gql, useQuery } from '@apollo/client';
 import Login from './components/Login';
-import Register from './components/Register';
-import Dashboard from './components/Dashboard'; 
+import Dashboard from './components/Dashboard';
+import PizzaList from './components/PizzaList';
 import './App.css';
 
-// La query GET_CURRENT_USER puede quedar aquí si quieres que App.jsx maneje el 'me' directamente,
-// o puedes moverla completamente a Dashboard.jsx si Dashboard es el único lugar que la usa.
-// Para el flujo actual, tenerla en App.jsx para el efecto inicial y la lógica de redirección sigue siendo útil.
 const GET_CURRENT_USER = gql`
   query GetCurrentUser {
     me {
@@ -19,10 +16,10 @@ const GET_CURRENT_USER = gql`
   }
 `;
 
-
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem('token'));
-  const [currentScreen, setCurrentScreen] = useState(isAuthenticated ? 'app' : 'login');
+  const [currentScreen, setCurrentScreen] = useState('public'); // Cambiado a 'public' por defecto
+  const [showLogin, setShowLogin] = useState(false);
 
   const { loading, error, data, refetch } = useQuery(GET_CURRENT_USER, {
     skip: !isAuthenticated,
@@ -30,56 +27,85 @@ function App() {
   });
 
   useEffect(() => {
-    if (isAuthenticated) {
-      refetch();
-      setCurrentScreen('app');
-    } else {
-      setCurrentScreen('login');
+    if (isAuthenticated && data?.me) {
+      setCurrentScreen('dashboard');
     }
-  }, [isAuthenticated, refetch]);
+  }, [isAuthenticated, data]);
 
   const handleLoginSuccess = () => {
     setIsAuthenticated(true);
+    setShowLogin(false);
+    refetch();
   };
 
   const handleLogout = () => {
     localStorage.removeItem('token');
     setIsAuthenticated(false);
-    setCurrentScreen('login');
+    setCurrentScreen('public');
+    setShowLogin(false);
   };
 
-  const handleGoToRegister = () => {
-    setCurrentScreen('register');
+  const handleShowLogin = () => {
+    setShowLogin(true);
   };
 
-  const handleRegisterSuccess = () => {
-    setCurrentScreen('login');
+  const handleCancelLogin = () => {
+    setShowLogin(false);
   };
 
-  const handleGoToLogin = () => {
-    setCurrentScreen('login');
-  };
-
-  if (currentScreen === 'login') {
-    return <Login onLoginSuccess={handleLoginSuccess} onGoToRegister={handleGoToRegister} />;
+  // Mostrar login modal
+  if (showLogin) {
+    return (
+      <Login 
+        onLoginSuccess={handleLoginSuccess} 
+        onCancel={handleCancelLogin}
+      />
+    );
   }
 
-  if (currentScreen === 'register') {
-    return <Register onRegisterSuccess={handleRegisterSuccess} onGoToLogin={handleGoToLogin} />;
-  }
-
-  if (loading) return <p>Cargando información...</p>;
-  if (error) {
-    console.error("Error en App al obtener usuario:", error);
-    if (error.message === 'No autenticado') {
-      handleLogout();
-      alert('Tu sesión ha expirado o es inválida. Por favor, inicia sesión de nuevo.');
-      return <Login onLoginSuccess={handleLoginSuccess} onGoToRegister={handleGoToRegister} />;
+  // Mostrar dashboard si está autenticado
+  if (isAuthenticated && currentScreen === 'dashboard') {
+    if (loading) return <p>Cargando información...</p>;
+    if (error) {
+      console.error("Error en App al obtener usuario:", error);
+      if (error.message === 'No autenticado') {
+        handleLogout();
+        return null;
+      }
+      return <p style={{ color: 'red' }}>Error: {error.message}</p>;
     }
-    return <p style={{ color: 'red' }}>Error: {error.message}</p>;
+    return <Dashboard onLogout={handleLogout} />;
   }
 
-  return <Dashboard onLogout={handleLogout} />;
+  // Mostrar página pública por defecto
+  return (
+    <div className="App">
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center', 
+        marginBottom: '30px' 
+      }}>
+        <h1>🍕 PIZYS - Menú de Pizzas</h1>
+        <button 
+          onClick={handleShowLogin}
+          style={{
+            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            color: 'white',
+            padding: '10px 20px',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            fontSize: '14px',
+            fontWeight: '600'
+          }}
+        >
+          🔐 Iniciar Sesión
+        </button>
+      </div>
+      <PizzaList />
+    </div>
+  );
 }
 
 export default App;

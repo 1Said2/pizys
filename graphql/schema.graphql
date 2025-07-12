@@ -21,6 +21,21 @@ type Function {
     descripcion: String
 }
 
+type Pizza {
+    id: ID!
+    nombre: String!
+    descripcion: String
+    precio: Float!
+    disponible: Boolean!
+    ingredientes: [Ingrediente!]!
+}
+
+type Ingrediente {
+    id: ID!
+    nombre: String!
+    cantidad: Float!
+}
+
 input UserInput {
     cedula: String!
     nombre: String!
@@ -33,6 +48,7 @@ type Query {
     users: [User!]!
     roles: [Role!]!
     functions: [Function!]!
+    pizzas: [Pizza!]!
     userPermissions: [String!]!
 }
 
