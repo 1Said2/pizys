@@ -21,19 +21,27 @@ type Function {
     descripcion: String
 }
 
-type Pizza {
-    id: ID!
-    nombre: String!
-    descripcion: String
-    precio: Float!
-    disponible: Boolean!
-    ingredientes: [Ingrediente!]!
+type pizza {
+    piz_id: Int!
+    piz_name: String!
+    piz_origin: String!
+    piz_state: Boolean!
+    ingredients: [Ingredients]
+    piz_calories: Float # Ahora puede ser null si no hay ingredientes
 }
 
-type Ingrediente {
-    id: ID!
-    nombre: String!
-    cantidad: Float!
+type Ingredients {
+    piz_ing_quantity: Float # Ahora es opcional
+    ing_id: Int!
+    ing_name: String!
+    ing_calories: Float!
+    ing_state: Boolean!
+}
+
+input inputPizza {
+    piz_name: String!
+    piz_origin: String!
+    piz_state: Boolean!
 }
 
 input UserInput {
@@ -48,8 +56,9 @@ type Query {
     users: [User!]!
     roles: [Role!]!
     functions: [Function!]!
-    pizzas: [Pizza!]!
     userPermissions: [String!]!
+    pizzas(id: Int): [pizza]
+    ingredients(id: Int): [Ingredients]
 }
 
 type Mutation {
@@ -57,4 +66,7 @@ type Mutation {
     createUser(input: UserInput!): User!
     assignRoleToUser(userCedula: String!, roleId: ID!): User!
     removeRoleFromUser(userCedula: String!, roleId: ID!): User!
+    createPizza(input: inputPizza!): pizza!
+    updatePizza(id: Int!, input: inputPizza!): pizza!
+    deletePizza(id: Int!): Boolean!
 }
