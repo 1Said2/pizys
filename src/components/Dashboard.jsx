@@ -2,9 +2,7 @@
 import React, { useState } from 'react';
 import { gql, useQuery } from '@apollo/client';
 import PizzaList from './PizzaList';
-import UserList from './UserList';
-import RoleList from './RoleList';
-import FunctionList from './FunctionList';
+import UserManagement from './UserManagement';
 
 const GET_CURRENT_USER = gql`
   query GetCurrentUser {
@@ -23,7 +21,7 @@ const GET_CURRENT_USER = gql`
 `;
 
 function Dashboard({ onLogout }) {
-  const [activeTab, setActiveTab] = useState('pizzas'); // Cambiado a 'pizzas'
+  const [activeTab, setActiveTab] = useState('pizzas');
   const { loading, error, data } = useQuery(GET_CURRENT_USER, {
     fetchPolicy: 'network-only',
   });
@@ -36,15 +34,18 @@ function Dashboard({ onLogout }) {
 
   const user = data.me;
 
-  const canListUsers = user.permissions.includes('listar_usuarios');
-  const canListRoles = user.permissions.includes('listar_roles');
-  const canListFunctions = user.permissions.includes('listar_funciones');
+  // Solo verificar permisos de gestión administrativa
+  const canManageUsers = user.permissions.includes('listar_usuarios') || 
+                        user.permissions.includes('crear_usuarios') ||
+                        user.permissions.includes('editar_usuarios') ||
+                        user.permissions.includes('activar_usuarios') ||
+                        user.permissions.includes('asignar_roles');
 
   return (
     <div className="App">
       <h1>🍕 PIZYS - Sistema de Gestión</h1>
       
-      {/* Navegación por tabs mejorada */}
+      {/* Navegación simplificada */}
       <div className="tab-buttons">
         <button 
           onClick={() => setActiveTab('pizzas')}
@@ -59,31 +60,13 @@ function Dashboard({ onLogout }) {
         >
           👤 Mi Perfil
         </button>
-        
-        {canListUsers && (
+
+        {canManageUsers && (
           <button 
-            onClick={() => setActiveTab('users')}
-            className={`tab-button ${activeTab === 'users' ? 'active' : 'inactive'}`}
+            onClick={() => setActiveTab('userManagement')}
+            className={`tab-button ${activeTab === 'userManagement' ? 'active' : 'inactive'}`}
           >
-            👥 Usuarios
-          </button>
-        )}
-        
-        {canListRoles && (
-          <button 
-            onClick={() => setActiveTab('roles')}
-            className={`tab-button ${activeTab === 'roles' ? 'active' : 'inactive'}`}
-          >
-            🎭 Roles
-          </button>
-        )}
-        
-        {canListFunctions && (
-          <button 
-            onClick={() => setActiveTab('functions')}
-            className={`tab-button ${activeTab === 'functions' ? 'active' : 'inactive'}`}
-          >
-            🔧 Funciones
+            ⚙️ Administración
           </button>
         )}
       </div>
@@ -110,15 +93,39 @@ function Dashboard({ onLogout }) {
           </div>
           
           <div className="info-card">
-            <h4>🎭 Roles Asignados</h4>
+            <h4>🎭 Roles y Permisos</h4>
             {user.roles && user.roles.length > 0 ? (
-              <ul>
-                {user.roles.map(role => (
-                  <li key={role.id}>
-                    <strong>{role.nombre}</strong> - {role.descripcion}
-                  </li>
-                ))}
-              </ul>
+              <div>
+                <h5>Roles asignados:</h5>
+                <ul>
+                  {user.roles.map(role => (
+                    <li key={role.id}>
+                      <strong>{role.nombre}</strong> - {role.descripcion}
+                    </li>
+                  ))}
+                </ul>
+                
+                <h5 style={{ marginTop: '20px' }}>Permisos disponibles:</h5>
+                <div style={{ 
+                  display: 'grid', 
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: '10px',
+                  marginTop: '10px'
+                }}>
+                  {user.permissions.map(permission => (
+                    <div key={permission} style={{
+                      background: '#f0f9ff',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      fontSize: '12px',
+                      border: '1px solid #e0f2fe',
+                      color: '#0369a1'
+                    }}>
+                      🔑 {permission}
+                    </div>
+                  ))}
+                </div>
+              </div>
             ) : (
               <p style={{ color: '#6b7280', fontStyle: 'italic' }}>No tienes roles asignados.</p>
             )}
@@ -126,9 +133,7 @@ function Dashboard({ onLogout }) {
         </div>
       )}
 
-      {activeTab === 'users' && canListUsers && <UserList />}
-      {activeTab === 'roles' && canListRoles && <RoleList />}
-      {activeTab === 'functions' && canListFunctions && <FunctionList />}
+      {activeTab === 'userManagement' && canManageUsers && <UserManagement />}
 
       <div style={{ textAlign: 'center', marginTop: '30px' }}>
         <span style={{ color: '#6b7280', marginRight: '15px' }}>
