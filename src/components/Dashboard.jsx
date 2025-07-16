@@ -36,26 +36,33 @@ function Dashboard({ onLogout }) {
   const user = data.me;
 
   // Solo verificar permisos de gestión administrativa
-  const canManageUsers = user.permissions.includes('listar_usuarios') || 
-                        user.permissions.includes('crear_usuarios') ||
-                        user.permissions.includes('editar_usuarios') ||
-                        user.permissions.includes('activar_usuarios') ||
-                        user.permissions.includes('asignar_roles');
+  const canManageUsers = user.permissions.includes('listar_usuarios') ||
+    user.permissions.includes('crear_usuarios') ||
+    user.permissions.includes('editar_usuarios') ||
+    user.permissions.includes('activar_usuarios') ||
+    user.permissions.includes('asignar_roles');
 
   return (
     <div className="App">
       <h1>🍕 PIZYS - Sistema de Gestión</h1>
-      
+
       {/* Navegación simplificada */}
       <div className="tab-buttons">
-        <button 
+        <button
           onClick={() => setActiveTab('pizzas')}
           className={`tab-button ${activeTab === 'pizzas' ? 'active' : 'inactive'}`}
         >
           🍕 Pizzas
         </button>
-        
-        <button 
+
+        <button
+          onClick={() => setActiveTab('ingredients')}
+          className={`tab-button ${activeTab === 'ingredients' ? 'active' : 'inactive'}`}
+        >
+          🥗 Ingredientes
+        </button>
+
+        <button
           onClick={() => setActiveTab('profile')}
           className={`tab-button ${activeTab === 'profile' ? 'active' : 'inactive'}`}
         >
@@ -63,7 +70,7 @@ function Dashboard({ onLogout }) {
         </button>
 
         {canManageUsers && (
-          <button 
+          <button
             onClick={() => setActiveTab('userManagement')}
             className={`tab-button ${activeTab === 'userManagement' ? 'active' : 'inactive'}`}
           >
@@ -74,7 +81,7 @@ function Dashboard({ onLogout }) {
 
       {/* Contenido según el tab activo */}
       {activeTab === 'pizzas' && <PizzaList />}
-      
+
       {activeTab === 'profile' && (
         <div className="profile-section">
           <h3>👤 Información Personal</h3>
@@ -92,7 +99,7 @@ function Dashboard({ onLogout }) {
               <p>{user.correo}</p>
             </div>
           </div>
-          
+
           <div className="info-card">
             <h4>🎭 Roles y Permisos</h4>
             {user.roles && user.roles.length > 0 ? (
@@ -105,10 +112,10 @@ function Dashboard({ onLogout }) {
                     </li>
                   ))}
                 </ul>
-                
+
                 <h5 style={{ marginTop: '20px' }}>Permisos disponibles:</h5>
-                <div style={{ 
-                  display: 'grid', 
+                <div style={{
+                  display: 'grid',
                   gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
                   gap: '10px',
                   marginTop: '10px'
