@@ -1,5 +1,6 @@
 import React from 'react';
 import { gql, useQuery } from '@apollo/client';
+
 const GET_INGREDIENTS = gql`
   query GetIngredients {
     ingredients {
@@ -11,7 +12,7 @@ const GET_INGREDIENTS = gql`
   }
 `;
 
-function IngredientList() {
+function IngredientList({ canManage = false }) {
   const { loading, error, data } = useQuery(GET_INGREDIENTS);
 
   if (loading) return <p>Cargando ingredientes...</p>;
@@ -22,7 +23,24 @@ function IngredientList() {
 
   return (
     <div style={{ marginTop: '20px' }}>
-      <h3>🥗 Ingredientes Disponibles</h3>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+        <h3>🥗 Ingredientes Disponibles</h3>
+        {canManage && (
+          <button 
+            style={{
+              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+              color: 'white',
+              padding: '10px 20px',
+              fontSize: '14px',
+              fontWeight: '600'
+            }}
+            onClick={() => alert('Función de agregar ingrediente próximamente')}
+          >
+            ➕ Agregar Ingrediente
+          </button>
+        )}
+      </div>
+      
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
@@ -54,53 +72,60 @@ function IngredientList() {
               e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.07)';
             }}
           >
-            <h4 style={{ color: '#764ba2', marginBottom: 8 }}>{ingredient.ing_name}</h4>
-            <p style={{ color: '#4a5568', marginBottom: 6 }}>
-              <strong>Calorías:</strong> {ingredient.ing_calories} kcal
-            </p>
-            <span style={{
-              display: 'inline-block',
-              background: ingredient.ing_state ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
-              color: ingredient.ing_state ? '#10b981' : '#ef4444',
-              fontWeight: 600,
-              borderRadius: 20,
-              fontSize: 13,
-              padding: '2px 14px',
-              marginBottom: 16
-            }}>
-              {ingredient.ing_state ? 'Disponible' : 'No Disponible'}
-            </span>
-            <div style={{ display: 'flex', gap: 10, marginTop: 'auto' }}>
-              <button
-                style={{
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: 8,
-                  padding: '6px 18px',
+            <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'flex-start' }}>
+              <div style={{ flex: 1 }}>
+                <h4 style={{ color: '#764ba2', marginBottom: 8 }}>{ingredient.ing_name}</h4>
+                <p style={{ color: '#4a5568', marginBottom: 6 }}>
+                  <strong>Calorías:</strong> {ingredient.ing_calories} kcal
+                </p>
+                <span style={{
+                  display: 'inline-block',
+                  background: ingredient.ing_state ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
+                  color: ingredient.ing_state ? '#10b981' : '#ef4444',
                   fontWeight: 600,
-                  cursor: 'pointer',
-                  fontSize: 14
-                }}
-                onClick={() => alert('Función de editar próximamente')}
-              >
-                ✏️ Editar
-              </button>
-              <button
-                style={{
-                  background: '#ef4444',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: 8,
-                  padding: '6px 18px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  fontSize: 14
-                }}
-                onClick={() => alert('Función de eliminar próximamente')}
-              >
-                🗑️ Eliminar
-              </button>
+                  borderRadius: 20,
+                  fontSize: 13,
+                  padding: '2px 14px',
+                  marginBottom: 16
+                }}>
+                  {ingredient.ing_state ? 'Disponible' : 'No Disponible'}
+                </span>
+              </div>
+              
+              {canManage && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginLeft: '15px' }}>
+                  <button
+                    style={{
+                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '6px 12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      fontSize: 12
+                    }}
+                    onClick={() => alert('Función de editar próximamente')}
+                  >
+                    ✏️ Editar
+                  </button>
+                  <button
+                    style={{
+                      background: ingredient.ing_state ? '#ef4444' : '#10b981',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '6px 12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      fontSize: 12
+                    }}
+                    onClick={() => alert('Función de cambiar estado próximamente')}
+                  >
+                    {ingredient.ing_state ? '🚫 Desactivar' : '✅ Activar'}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         ))}

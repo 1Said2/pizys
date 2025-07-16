@@ -60,6 +60,7 @@ type Query {
     me: User
     users: [User!]!
     roles: [Role!]!
+    functions: [Function!]!
     userPermissions: [String!]!
     pizzas(id: Int): [pizza]
     ingredients(id: Int): [Ingredients]

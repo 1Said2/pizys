@@ -1,17 +1,10 @@
 const { Role, Function, User } = require('../../models/index.cjs');
-const { getUserPermissions } = require('../../middleware/permissions.cjs');
+const { getUserPermissions, checkPermission } = require('../../middleware/permissions.cjs');
 
 const rbacResolvers = {
     Query: {
         users: async (parent, args, context) => {
-            if (!context.user) {
-                throw new Error('No autenticado');
-            }
-            
-            const userPermissions = await getUserPermissions(context.user.cedula);
-            if (!userPermissions.includes('listar_usuarios')) {
-                throw new Error('Permiso denegado para listar usuarios');
-            }
+            await checkPermission(context, 'listar_usuarios');
             
             return await User.findAll({
                 include: [{
@@ -28,14 +21,7 @@ const rbacResolvers = {
         },
         
         roles: async (parent, args, context) => {
-            if (!context.user) {
-                throw new Error('No autenticado');
-            }
-            
-            const userPermissions = await getUserPermissions(context.user.cedula);
-            if (!userPermissions.includes('listar_usuarios')) {
-                throw new Error('Permiso denegado para listar roles');
-            }
+            await checkPermission(context, 'listar_roles');
             
             return await Role.findAll({
                 where: { estado: true },
@@ -44,6 +30,12 @@ const rbacResolvers = {
                     as: 'funciones'
                 }]
             });
+        },
+        
+        functions: async (parent, args, context) => {
+            await checkPermission(context, 'listar_funciones');
+            
+            return await Function.findAll();
         },
         
         userPermissions: async (parent, args, context) => {
@@ -56,17 +48,38 @@ const rbacResolvers = {
     },
     
     Mutation: {
+        createUser: async (parent, { input }, context) => {
+            await checkPermission(context, 'crear_usuarios');
+            
+            try {
+                const existingUser = await User.findOne({ 
+                    where: { correo: input.correo } 
+                });
+                if (existingUser) {
+                    throw new Error('El correo ya está registrado');
+                }
+
+                const existingCedula = await User.findByPk(input.cedula);
+                if (existingCedula) {
+                    throw new Error('La cédula ya está registrada');
+                }
+
+                const newUser = await User.create(input);
+                return {
+                    cedula: newUser.cedula,
+                    nombre: newUser.nombre,
+                    correo: newUser.correo,
+                    estado: newUser.estado
+                };
+            } catch (error) {
+                console.error("Error al crear usuario:", error);
+                throw new Error(error.message || 'No se pudo crear el usuario');
+            }
+        },
+
         assignRoleToUser: async (parent, { userCedula, roleId }, context) => {
-            if (!context.user) {
-                throw new Error('No autenticado');
-            }
+            await checkPermission(context, 'asignar_roles');
             
-            const userPermissions = await getUserPermissions(context.user.cedula);
-            if (!userPermissions.includes('asignar_roles')) {
-                throw new Error('Permiso denegado para asignar roles');
-            }
-            
-            // Prevenir auto-asignación de roles
             if (context.user.cedula === userCedula) {
                 throw new Error('No puedes modificar tus propios roles');
             }
@@ -80,6 +93,11 @@ const rbacResolvers = {
             
             if (!role.estado) {
                 throw new Error('El rol no está activo');
+            }
+            
+            const existingRole = await user.getRoles({ where: { id: roleId } });
+            if (existingRole.length > 0) {
+                throw new Error('El rol ya está asignado a este usuario');
             }
             
             await user.addRole(role);
@@ -99,16 +117,8 @@ const rbacResolvers = {
         },
         
         removeRoleFromUser: async (parent, { userCedula, roleId }, context) => {
-            if (!context.user) {
-                throw new Error('No autenticado');
-            }
+            await checkPermission(context, 'asignar_roles');
             
-            const userPermissions = await getUserPermissions(context.user.cedula);
-            if (!userPermissions.includes('asignar_roles')) {
-                throw new Error('Permiso denegado para remover roles');
-            }
-            
-            // Prevenir auto-modificación de roles
             if (context.user.cedula === userCedula) {
                 throw new Error('No puedes modificar tus propios roles');
             }
@@ -120,7 +130,6 @@ const rbacResolvers = {
                 throw new Error('Usuario o rol no encontrado');
             }
             
-            // Verificar que el rol no sea crítico (Super Administrador)
             if (role.nombre === 'Super Administrador') {
                 const superAdminCount = await User.count({
                     include: [{
@@ -152,16 +161,8 @@ const rbacResolvers = {
         },
         
         updateUserStatus: async (parent, { cedula, estado }, context) => {
-            if (!context.user) {
-                throw new Error('No autenticado');
-            }
+            await checkPermission(context, 'cambiar_estado_usuarios');
             
-            const userPermissions = await getUserPermissions(context.user.cedula);
-            if (!userPermissions.includes('activar_usuarios')) {
-                throw new Error('Permiso denegado para cambiar estado de usuarios');
-            }
-            
-            // Prevenir auto-modificación
             if (context.user.cedula === cedula) {
                 throw new Error('No puedes cambiar tu propio estado');
             }
@@ -171,7 +172,6 @@ const rbacResolvers = {
                 throw new Error('Usuario no encontrado');
             }
             
-            // Verificar si es el último Super Administrador activo
             if (!estado && user.estado) {
                 const userRoles = await user.getRoles();
                 const isSuperAdmin = userRoles.some(role => role.nombre === 'Super Administrador');
@@ -197,21 +197,13 @@ const rbacResolvers = {
         },
         
         updateUserInfo: async (parent, { cedula, input }, context) => {
-            if (!context.user) {
-                throw new Error('No autenticado');
-            }
-            
-            const userPermissions = await getUserPermissions(context.user.cedula);
-            if (!userPermissions.includes('editar_usuarios')) {
-                throw new Error('Permiso denegado para editar usuarios');
-            }
+            await checkPermission(context, 'editar_usuarios');
             
             const user = await User.findByPk(cedula);
             if (!user) {
                 throw new Error('Usuario no encontrado');
             }
             
-            // Verificar si el correo ya existe (si se está cambiando)
             if (input.correo && input.correo !== user.correo) {
                 const existingUser = await User.findOne({ 
                     where: { correo: input.correo } 

@@ -7,7 +7,7 @@ const LOGIN_MUTATION = gql`
   }
 `;
 
-function Login({ onLoginSuccess, onCancel }) {
+function Login({ onLoginSuccess }) {
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [login, { loading, error }] = useMutation(LOGIN_MUTATION);
@@ -27,45 +27,53 @@ function Login({ onLoginSuccess, onCancel }) {
   };
 
   return (
-    <div className="App">
-      <div className="container">
-        <h2>🍕 PIZYS - Iniciar Sesión</h2>
-        <form onSubmit={handleSubmit}>
-          <div>
-            <label>Correo:</label>
+    <div className="login-page">
+      <div className="login-container">
+        <div className="login-header">
+          <h1>🍕 PIZYS</h1>
+          <h2>Sistema de Gestión</h2>
+          <p>Inicia sesión para acceder al sistema</p>
+        </div>
+        
+        <form onSubmit={handleSubmit} className="login-form">
+          <div className="form-group">
+            <label htmlFor="correo">📧 Correo Electrónico</label>
             <input
+              id="correo"
               type="email"
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
+              placeholder="usuario@pizys.com"
               required
             />
           </div>
-          <div>
-            <label>Contraseña:</label>
+          
+          <div className="form-group">
+            <label htmlFor="contrasena">🔒 Contraseña</label>
             <input
+              id="contrasena"
               type="password"
               value={contrasena}
               onChange={(e) => setContrasena(e.target.value)}
+              placeholder="Ingresa tu contraseña"
               required
             />
           </div>
-          <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
-            <button type="submit" disabled={loading} style={{ flex: 1 }}>
-              {loading ? 'Cargando...' : 'Entrar'}
-            </button>
-            <button 
-              type="button" 
-              onClick={onCancel}
-              style={{ 
-                flex: 1,
-                background: 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)'
-              }}
-            >
-              Cancelar
-            </button>
-          </div>
-          {error && <p style={{ color: 'red' }}>{error.message}</p>}
+          
+          <button type="submit" disabled={loading} className="login-button">
+            {loading ? '🔄 Cargando...' : '🚀 Iniciar Sesión'}
+          </button>
+          
+          {error && (
+            <div className="error-message">
+              ❌ {error.message}
+            </div>
+          )}
         </form>
+        
+        <div className="login-footer">
+          <p>¿Problemas para acceder? Contacta a tu administrador</p>
+        </div>
       </div>
     </div>
   );

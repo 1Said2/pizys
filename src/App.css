@@ -25,7 +25,151 @@ body {
   padding: 20px;
 }
 
-/* Contenedor principal para login/registro */
+/* === ESTILOS PARA PÁGINA DE LOGIN === */
+.login-page {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.login-container {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(15px);
+  padding: 50px 40px;
+  border-radius: 25px;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+  text-align: center;
+  max-width: 480px;
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  animation: slideInUp 0.8s ease-out;
+}
+
+.login-header h1 {
+  font-size: 3rem;
+  color: #667eea;
+  margin-bottom: 10px;
+  font-weight: 800;
+  text-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+}
+
+.login-header h2 {
+  font-size: 1.5rem;
+  color: #4a5568;
+  margin-bottom: 15px;
+  font-weight: 600;
+}
+
+.login-header p {
+  color: #6b7280;
+  font-size: 1rem;
+  margin-bottom: 40px;
+  line-height: 1.6;
+}
+
+.login-form {
+  text-align: left;
+}
+
+.form-group {
+  margin-bottom: 25px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: #4a5568;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 15px 20px;
+  border: 2px solid #e2e8f0;
+  border-radius: 15px;
+  font-size: 16px;
+  transition: all 0.3s ease;
+  background: rgba(255, 255, 255, 0.9);
+  outline: none;
+}
+
+.form-group input:focus {
+  border-color: #667eea;
+  box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+  background: rgba(255, 255, 255, 1);
+  transform: translateY(-2px);
+}
+
+.form-group input::placeholder {
+  color: #a0aec0;
+  font-style: italic;
+}
+
+.login-button {
+  width: 100%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 18px 25px;
+  border: none;
+  border-radius: 15px;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 10px;
+}
+
+.login-button:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+}
+
+.login-button:active:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.login-button:disabled {
+  background: linear-gradient(135deg, #cbd5e0 0%, #a0aec0 100%);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.error-message {
+  background: rgba(220, 53, 69, 0.1);
+  color: #dc3545;
+  padding: 15px 20px;
+  border-radius: 12px;
+  border-left: 4px solid #dc3545;
+  margin-top: 20px;
+  font-weight: 600;
+  text-align: center;
+  animation: shake 0.5s ease-in-out;
+}
+
+.login-footer {
+  margin-top: 30px;
+  padding-top: 25px;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.login-footer p {
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* === ESTILOS PARA DASHBOARD === */
 .container {
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(10px);
@@ -38,7 +182,6 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-/* Contenedor del Dashboard y vista pública */
 .App {
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(10px);
@@ -324,36 +467,82 @@ li:hover {
   font-weight: 600;
 }
 
-/* Botón de logout */
+/* === ESTILOS PARA HEADER === */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid rgba(102, 126, 234, 0.1);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 2.2rem;
+  color: #4a5568;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.welcome-text {
+  color: #6b7280;
+  font-weight: 600;
+  font-size: 14px;
+}
+
 .logout-btn {
   background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
-  margin-top: 30px;
-  padding: 15px 30px;
-  font-size: 16px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
 }
 
 .logout-btn:hover {
   box-shadow: 0 6px 20px rgba(220, 53, 69, 0.4);
 }
 
-/* Animaciones */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.content {
+  min-height: 400px;
 }
 
-.App, .container {
-  animation: fadeIn 0.6s ease-out;
-}
-
-/* Responsive */
+/* === RESPONSIVE PARA HEADER === */
 @media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    gap: 15px;
+    text-align: center;
+  }
+  
+  .header h1 {
+    font-size: 1.8rem;
+  }
+  
+  .user-info {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  .login-container {
+    padding: 40px 25px;
+    margin: 20px;
+  }
+  
+  .login-header h1 {
+    font-size: 2.5rem;
+  }
+  
+  .login-header h2 {
+    font-size: 1.3rem;
+  }
+  
   .App {
     padding: 20px;
     margin: 10px;
@@ -381,7 +570,23 @@ li:hover {
   }
 }
 
-/* Scrollbar personalizada */
+@media (max-width: 480px) {
+  .login-container {
+    padding: 30px 20px;
+  }
+  
+  .form-group input {
+    padding: 12px 15px;
+    font-size: 14px;
+  }
+  
+  .login-button {
+    padding: 15px 20px;
+    font-size: 16px;
+  }
+}
+
+/* === SCROLLBAR PERSONALIZADA === */
 ::-webkit-scrollbar {
   width: 8px;
 }
@@ -398,4 +603,37 @@ li:hover {
 
 ::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+}
+
+/* === ANIMACIONES === */
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(50px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.App, .container {
+  animation: fadeIn 0.6s ease-out;
 }
