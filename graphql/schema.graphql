@@ -27,11 +27,11 @@ type pizza {
     piz_origin: String!
     piz_state: Boolean!
     ingredients: [Ingredients]
-    piz_calories: Float # Ahora puede ser null si no hay ingredientes
+    piz_calories: Float 
 }
 
 type Ingredients {
-    piz_ing_quantity: Float # Ahora es opcional
+    piz_ing_quantity: Float 
     ing_id: Int!
     ing_name: String!
     ing_calories: Float!
@@ -69,4 +69,5 @@ type Mutation {
     createPizza(input: inputPizza!): pizza!
     updatePizza(id: Int!, input: inputPizza!): pizza!
     deletePizza(id: Int!): Boolean!
+    createIngredient(ing_name: String!, ing_calories: Float!, ing_state: Boolean!): Ingredients!
 }

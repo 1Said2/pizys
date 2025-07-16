@@ -1,6 +1,7 @@
 const userResolvers = require('./userResolvers.cjs');
 const rbacResolvers = require('./rbacResolvers.cjs');
 const pizzaResolvers = require('./pizzaResolvers.cjs');
+const ingredientResolvers = require('./ingredientResolvers.cjs');
 
 const combinedResolvers = {
     Query: {
@@ -11,6 +12,7 @@ const combinedResolvers = {
     Mutation: {
         ...userResolvers.Mutation,
         ...rbacResolvers.Mutation,
+        ...ingredientResolvers.Mutation,
     },
     User: {
         ...userResolvers.User,

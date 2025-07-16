@@ -5,7 +5,7 @@ const Ingredients = db.define('ingredients', {
   ing_id: {
     type: DataTypes.INTEGER,
     primaryKey: true,
-    autoIncrement: false
+    autoIncrement: true
   },
   ing_name: {
     type: DataTypes.TEXT,

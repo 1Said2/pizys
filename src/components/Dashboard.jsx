@@ -5,6 +5,7 @@ import PizzaList from './PizzaList';
 import UserList from './UserList';
 import RoleList from './RoleList';
 import FunctionList from './FunctionList';
+import IngredientList from './IngredientList';
 
 const GET_CURRENT_USER = gql`
   query GetCurrentUser {
@@ -23,7 +24,7 @@ const GET_CURRENT_USER = gql`
 `;
 
 function Dashboard({ onLogout }) {
-  const [activeTab, setActiveTab] = useState('pizzas'); // Cambiado a 'pizzas'
+  const [activeTab, setActiveTab] = useState('pizzas');
   const { loading, error, data } = useQuery(GET_CURRENT_USER, {
     fetchPolicy: 'network-only',
   });
@@ -43,50 +44,55 @@ function Dashboard({ onLogout }) {
   return (
     <div className="App">
       <h1>🍕 PIZYS - Sistema de Gestión</h1>
-      
-      {/* Navegación por tabs mejorada */}
-      <div className="tab-buttons">
-        <button 
-          onClick={() => setActiveTab('pizzas')}
-          className={`tab-button ${activeTab === 'pizzas' ? 'active' : 'inactive'}`}
-        >
-          🍕 Pizzas
-        </button>
-        
-        <button 
-          onClick={() => setActiveTab('profile')}
-          className={`tab-button ${activeTab === 'profile' ? 'active' : 'inactive'}`}
-        >
-          👤 Mi Perfil
-        </button>
-        
-        {canListUsers && (
+        <div className="tab-buttons">
           <button 
-            onClick={() => setActiveTab('users')}
-            className={`tab-button ${activeTab === 'users' ? 'active' : 'inactive'}`}
+            onClick={() => setActiveTab('pizzas')}
+            className={`tab-button ${activeTab === 'pizzas' ? 'active' : 'inactive'}`}
           >
-            👥 Usuarios
+            🍕 Pizzas
           </button>
-        )}
-        
-        {canListRoles && (
+
           <button 
-            onClick={() => setActiveTab('roles')}
-            className={`tab-button ${activeTab === 'roles' ? 'active' : 'inactive'}`}
+            onClick={() => setActiveTab('ingredients')}
+            className={`tab-button ${activeTab === 'ingredients' ? 'active' : 'inactive'}`}
           >
-            🎭 Roles
+            🥗 Ingredientes
           </button>
-        )}
-        
-        {canListFunctions && (
+          
           <button 
-            onClick={() => setActiveTab('functions')}
-            className={`tab-button ${activeTab === 'functions' ? 'active' : 'inactive'}`}
+            onClick={() => setActiveTab('profile')}
+            className={`tab-button ${activeTab === 'profile' ? 'active' : 'inactive'}`}
           >
-            🔧 Funciones
+            👤 Mi Perfil
           </button>
-        )}
-      </div>
+          
+          {canListUsers && (
+            <button 
+              onClick={() => setActiveTab('users')}
+              className={`tab-button ${activeTab === 'users' ? 'active' : 'inactive'}`}
+            >
+              👥 Usuarios
+            </button>
+          )}
+          
+          {canListRoles && (
+            <button 
+              onClick={() => setActiveTab('roles')}
+              className={`tab-button ${activeTab === 'roles' ? 'active' : 'inactive'}`}
+            >
+              🎭 Roles
+            </button>
+          )}
+          
+          {canListFunctions && (
+            <button 
+              onClick={() => setActiveTab('functions')}
+              className={`tab-button ${activeTab === 'functions' ? 'active' : 'inactive'}`}
+            >
+              🔧 Funciones
+            </button>
+          )}
+        </div>
 
       {/* Contenido según el tab activo */}
       {activeTab === 'pizzas' && <PizzaList />}
@@ -129,6 +135,7 @@ function Dashboard({ onLogout }) {
       {activeTab === 'users' && canListUsers && <UserList />}
       {activeTab === 'roles' && canListRoles && <RoleList />}
       {activeTab === 'functions' && canListFunctions && <FunctionList />}
+      {activeTab === 'ingredients' && <IngredientList />}
 
       <div style={{ textAlign: 'center', marginTop: '30px' }}>
         <span style={{ color: '#6b7280', marginRight: '15px' }}>
@@ -141,5 +148,7 @@ function Dashboard({ onLogout }) {
     </div>
   );
 }
+
+
 
 export default Dashboard;

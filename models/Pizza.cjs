@@ -5,7 +5,7 @@ const Pizza = db.define('pizza', {
   piz_id: {
     type: DataTypes.INTEGER,
     primaryKey: true,
-    autoIncrement: false
+    autoIncrement: true
   },
   piz_name: {
     type: DataTypes.TEXT,
