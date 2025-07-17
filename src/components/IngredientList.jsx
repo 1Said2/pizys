@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { gql, useQuery } from '@apollo/client';
+import AddIngredient from './AddIngredient';
 
 const GET_INGREDIENTS = gql`
   query GetIngredients {
@@ -13,7 +14,8 @@ const GET_INGREDIENTS = gql`
 `;
 
 function IngredientList({ canManage = false }) {
-  const { loading, error, data } = useQuery(GET_INGREDIENTS);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const { loading, error, data, refetch } = useQuery(GET_INGREDIENTS);
 
   if (loading) return <p>Cargando ingredientes...</p>;
   if (error) {
@@ -23,6 +25,14 @@ function IngredientList({ canManage = false }) {
 
   return (
     <div style={{ marginTop: '20px' }}>
+      {showAddForm && (
+        <AddIngredient
+          onIngredientAdded={() => {
+            setShowAddForm(false);
+            refetch();
+          }}
+        />
+      )}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <h3>🥗 Ingredientes Disponibles</h3>
         {canManage && (
@@ -34,7 +44,7 @@ function IngredientList({ canManage = false }) {
               fontSize: '14px',
               fontWeight: '600'
             }}
-            onClick={() => alert('Función de agregar ingrediente próximamente')}
+            onClick={() => setShowAddForm(true)}
           >
             ➕ Agregar Ingrediente
           </button>
