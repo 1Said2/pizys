@@ -247,7 +247,7 @@ function IngredientList({ canManage = false }) {
                         fontSize: 12,
                         transition: 'all 0.2s ease'
                       }}
-                      onClick={() => showMessage('Función de editar próximamente', 'info')}
+                      onClick={() => setEditingIngredient(ingredient)}
                       onMouseEnter={e => {
                         e.currentTarget.style.transform = 'scale(1.05)';
                       }}
