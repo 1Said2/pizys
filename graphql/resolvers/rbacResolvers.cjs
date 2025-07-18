@@ -1,11 +1,10 @@
 const { Role, Function, User } = require('../../models/index.cjs');
-const { getUserPermissions, checkPermission } = require('../../middleware/permissions.cjs');
+const { getUserPermissions } = require('../../middleware/permissions.cjs');
 
 const rbacResolvers = {
     Query: {
-        users: async (parent, args, context) => {
-            await checkPermission(context, 'gestionar_usuarios');
-            
+        // Las directivas se encargan de la validación de permisos
+        users: async () => {
             return await User.findAll({
                 include: [{
                     model: Role,
@@ -20,9 +19,7 @@ const rbacResolvers = {
             });
         },
         
-        roles: async (parent, args, context) => {
-            await checkPermission(context, 'gestionar_roles');
-            
+        roles: async () => {
             return await Role.findAll({
                 where: { estado: true },
                 include: [{
@@ -32,34 +29,25 @@ const rbacResolvers = {
             });
         },
         
-        rolesForAssignment: async (parent, args, context) => {
-            await checkPermission(context, 'gestionar_usuarios');
-            
+        rolesForAssignment: async () => {
             return await Role.findAll({
                 where: { estado: true },
                 attributes: ['id', 'nombre', 'descripcion', 'estado']
             });
         },
         
-        functions: async (parent, args, context) => {
-            await checkPermission(context, 'gestionar_roles');
-            
+        functions: async () => {
             return await Function.findAll();
         },
         
         userPermissions: async (parent, args, context) => {
-            if (!context.user) {
-                throw new Error('No autenticado');
-            }
-            
             return await getUserPermissions(context.user.cedula);
         }
     },
     
     Mutation: {
-        createUser: async (parent, { input }, context) => {
-            await checkPermission(context, 'gestionar_usuarios');
-            
+        // Las directivas se encargan de la validación de permisos
+        createUser: async (parent, { input }) => {
             try {
                 const existingUser = await User.findOne({ 
                     where: { correo: input.correo } 
@@ -87,8 +75,6 @@ const rbacResolvers = {
         },
 
         assignRoleToUser: async (parent, { userCedula, roleId }, context) => {
-            await checkPermission(context, 'gestionar_usuarios');
-            
             if (context.user.cedula === userCedula) {
                 throw new Error('No puedes modificar tus propios roles');
             }
@@ -126,8 +112,6 @@ const rbacResolvers = {
         },
         
         removeRoleFromUser: async (parent, { userCedula, roleId }, context) => {
-            await checkPermission(context, 'gestionar_usuarios');
-            
             if (context.user.cedula === userCedula) {
                 throw new Error('No puedes modificar tus propios roles');
             }
@@ -170,8 +154,6 @@ const rbacResolvers = {
         },
         
         updateUserStatus: async (parent, { cedula, estado }, context) => {
-            await checkPermission(context, 'gestionar_usuarios');
-            
             if (context.user.cedula === cedula) {
                 throw new Error('No puedes cambiar tu propio estado');
             }
@@ -205,9 +187,7 @@ const rbacResolvers = {
             return user;
         },
         
-        updateUserInfo: async (parent, { cedula, input }, context) => {
-            await checkPermission(context, 'gestionar_usuarios');
-            
+        updateUserInfo: async (parent, { cedula, input }) => {
             const user = await User.findByPk(cedula);
             if (!user) {
                 throw new Error('Usuario no encontrado');
@@ -226,10 +206,7 @@ const rbacResolvers = {
             return user;
         },
 
-        // NUEVA FUNCIÓN: Cambiar contraseña de usuario
-        changeUserPassword: async (parent, { input }, context) => {
-            await checkPermission(context, 'gestionar_usuarios');
-            
+        changeUserPassword: async (parent, { input }) => {
             const { cedula, nuevaContrasena } = input;
             
             if (!nuevaContrasena || nuevaContrasena.length < 6) {
@@ -241,7 +218,6 @@ const rbacResolvers = {
                 throw new Error('Usuario no encontrado');
             }
             
-            // Actualizar contraseña (el hook beforeUpdate en el modelo se encarga del hash)
             await user.update({ contrasena: nuevaContrasena });
             
             return await User.findByPk(cedula, {
@@ -258,9 +234,7 @@ const rbacResolvers = {
             });
         },
 
-        assignFunctionToRole: async (parent, { roleId, functionId }, context) => {
-            await checkPermission(context, 'gestionar_roles');
-            
+        assignFunctionToRole: async (parent, { roleId, functionId }) => {
             const role = await Role.findByPk(roleId);
             const func = await Function.findByPk(functionId);
             
@@ -283,9 +257,7 @@ const rbacResolvers = {
             });
         },
         
-        removeFunctionFromRole: async (parent, { roleId, functionId }, context) => {
-            await checkPermission(context, 'gestionar_roles');
-            
+        removeFunctionFromRole: async (parent, { roleId, functionId }) => {
             const role = await Role.findByPk(roleId);
             const func = await Function.findByPk(functionId);
             
