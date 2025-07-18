@@ -36,29 +36,14 @@ function Dashboard({ onLogout }) {
 
   const user = data.me;
 
-  // Verificar permisos específicos según tu estructura RBAC
-  const canManageUsers = user.permissions.some(p => [
-    PERMISSIONS.LISTAR_USUARIOS,
-    PERMISSIONS.CREAR_USUARIOS,
-    PERMISSIONS.EDITAR_USUARIOS,
-    PERMISSIONS.CAMBIAR_ESTADO_USUARIOS,
-    PERMISSIONS.ASIGNAR_ROLES
-  ].includes(p));
+  // Verificar permisos específicos
+  const canManageUsers = user.permissions.includes(PERMISSIONS.GESTIONAR_USUARIOS);
+  const canManageRoles = user.permissions.includes(PERMISSIONS.GESTIONAR_ROLES);
+  const canManagePizzas = user.permissions.includes(PERMISSIONS.GESTIONAR_PIZZAS);
+  const canManageIngredients = user.permissions.includes(PERMISSIONS.GESTIONAR_INGREDIENTES);
 
-  const canManagePizzas = user.permissions.some(p => [
-    PERMISSIONS.CREAR_PIZZA,
-    PERMISSIONS.ACTUALIZAR_PIZZA,
-    PERMISSIONS.CAMBIAR_ESTADO_PIZZA
-  ].includes(p));
-
-  const canManageIngredients = user.permissions.some(p => [
-    PERMISSIONS.CREAR_INGREDIENTE,
-    PERMISSIONS.ACTUALIZAR_INGREDIENTE,
-    PERMISSIONS.CAMBIAR_ESTADO_INGREDIENTE
-  ].includes(p));
-
-  const canReadPizzas = user.permissions.includes(PERMISSIONS.LEER_PIZZAS);
-  const canReadIngredients = user.permissions.includes(PERMISSIONS.LEER_INGREDIENTES);
+  // Permisos de administración (usuarios + roles)
+  const canAccessAdmin = canManageUsers || canManageRoles;
 
   return (
     <div className="App">
@@ -82,28 +67,28 @@ function Dashboard({ onLogout }) {
           👤 Mi Perfil
         </button>
 
-        {canReadPizzas && (
+        {canManagePizzas && (
           <button
             onClick={() => setActiveTab('pizzas')}
             className={`tab-button ${activeTab === 'pizzas' ? 'active' : 'inactive'}`}
           >
-            🍕 Pizzas
+            🍕 Gestión de Pizzas
           </button>
         )}
 
-        {canReadIngredients && (
+        {canManageIngredients && (
           <button
             onClick={() => setActiveTab('ingredients')}
             className={`tab-button ${activeTab === 'ingredients' ? 'active' : 'inactive'}`}
           >
-            🥗 Ingredientes
+            🥗 Gestión de Ingredientes
           </button>
         )}
 
-        {canManageUsers && (
+        {canAccessAdmin && (
           <button
-            onClick={() => setActiveTab('userManagement')}
-            className={`tab-button ${activeTab === 'userManagement' ? 'active' : 'inactive'}`}
+            onClick={() => setActiveTab('administration')}
+            className={`tab-button ${activeTab === 'administration' ? 'active' : 'inactive'}`}
           >
             ⚙️ Administración
           </button>
@@ -135,54 +120,170 @@ function Dashboard({ onLogout }) {
               {user.roles && user.roles.length > 0 ? (
                 <div>
                   <h5>Roles asignados:</h5>
-                  <ul>
+                  <div style={{ marginBottom: '20px' }}>
                     {user.roles.map(role => (
-                      <li key={role.id}>
-                        <strong>{role.nombre}</strong> - {role.descripcion}
-                      </li>
+                      <div key={role.id} style={{
+                        background: '#f0f9ff',
+                        padding: '12px 16px',
+                        borderRadius: '12px',
+                        margin: '8px 0',
+                        border: '1px solid #e0f2fe'
+                      }}>
+                        <strong style={{ color: '#0369a1' }}>🎭 {role.nombre}</strong>
+                        <p style={{ color: '#6b7280', margin: '4px 0 0 0', fontSize: '14px' }}>
+                          {role.descripcion}
+                        </p>
+                      </div>
                     ))}
-                  </ul>
+                  </div>
 
                   <h5 style={{ marginTop: '20px' }}>Permisos disponibles:</h5>
                   <div style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                    gap: '10px',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                    gap: '12px',
                     marginTop: '10px'
                   }}>
-                    {user.permissions.map(permission => (
-                      <div key={permission} style={{
-                        background: '#f0f9ff',
-                        padding: '8px 12px',
-                        borderRadius: '8px',
-                        fontSize: '12px',
-                        border: '1px solid #e0f2fe',
-                        color: '#0369a1'
-                      }}>
-                        🔑 {permission}
-                      </div>
-                    ))}
+                    {user.permissions.map(permission => {
+                      let permissionLabel = '';
+                      let permissionIcon = '🔑';
+                      let permissionColor = '#0369a1';
+
+                      switch(permission) {
+                        case PERMISSIONS.GESTIONAR_USUARIOS:
+                          permissionLabel = 'Gestionar Usuarios';
+                          permissionIcon = '👥';
+                          permissionColor = '#7c3aed';
+                          break;
+                        case PERMISSIONS.GESTIONAR_ROLES:
+                          permissionLabel = 'Gestionar Roles';
+                          permissionIcon = '🎭';
+                          permissionColor = '#dc2626';
+                          break;
+                        case PERMISSIONS.GESTIONAR_PIZZAS:
+                          permissionLabel = 'Gestionar Pizzas';
+                          permissionIcon = '🍕';
+                          permissionColor = '#ea580c';
+                          break;
+                        case PERMISSIONS.GESTIONAR_INGREDIENTES:
+                          permissionLabel = 'Gestionar Ingredientes';
+                          permissionIcon = '🥗';
+                          permissionColor = '#16a34a';
+                          break;
+                        default:
+                          permissionLabel = permission.replace('_', ' ').toUpperCase();
+                      }
+
+                      return (
+                        <div key={permission} style={{
+                          background: 'rgba(16, 185, 129, 0.1)',
+                          padding: '12px 16px',
+                          borderRadius: '12px',
+                          fontSize: '14px',
+                          border: '2px solid rgba(16, 185, 129, 0.3)',
+                          color: permissionColor,
+                          textAlign: 'center',
+                          fontWeight: '600'
+                        }}>
+                          {permissionIcon} {permissionLabel}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               ) : (
-                <p style={{ color: '#6b7280', fontStyle: 'italic' }}>No tienes roles asignados.</p>
+                <div style={{ textAlign: 'center', padding: '20px' }}>
+                  <div style={{ fontSize: '48px', marginBottom: '10px' }}>🚫</div>
+                  <p style={{ color: '#6b7280', fontStyle: 'italic', fontSize: '16px' }}>
+                    No tienes roles asignados.
+                  </p>
+                  <p style={{ color: '#9ca3af', fontSize: '14px' }}>
+                    Contacta a un administrador para obtener acceso al sistema.
+                  </p>
+                </div>
               )}
+            </div>
+
+            {/* Información del sistema para el usuario */}
+            <div className="info-card" style={{ marginTop: '20px' }}>
+              <h4>ℹ️ Información del Sistema</h4>
+              <div style={{ 
+                display: 'grid', 
+                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
+                gap: '15px',
+                marginTop: '10px'
+              }}>
+                <div style={{ textAlign: 'center', padding: '10px' }}>
+                  <strong style={{ color: '#4a5568' }}>📅 Última conexión</strong>
+                  <p style={{ color: '#6b7280', fontSize: '14px' }}>
+                    {new Date().toLocaleDateString('es-ES')}
+                  </p>
+                </div>
+                <div style={{ textAlign: 'center', padding: '10px' }}>
+                  <strong style={{ color: '#4a5568' }}>🕒 Hora de conexión</strong>
+                  <p style={{ color: '#6b7280', fontSize: '14px' }}>
+                    {new Date().toLocaleTimeString('es-ES')}
+                  </p>
+                </div>
+                <div style={{ textAlign: 'center', padding: '10px' }}>
+                  <strong style={{ color: '#4a5568' }}>🎯 Roles activos</strong>
+                  <p style={{ color: '#6b7280', fontSize: '14px' }}>
+                    {user.roles?.length || 0} rol(es)
+                  </p>
+                </div>
+                <div style={{ textAlign: 'center', padding: '10px' }}>
+                  <strong style={{ color: '#4a5568' }}>🔐 Permisos</strong>
+                  <p style={{ color: '#6b7280', fontSize: '14px' }}>
+                    {user.permissions?.length || 0} permiso(s)
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         )}
 
-        {activeTab === 'pizzas' && canReadPizzas && <PizzaList canManage={canManagePizzas} />}
-        {activeTab === 'userManagement' && canManageUsers && <UserManagement />}
-        {activeTab === 'ingredients' && canReadIngredients && <IngredientList canManage={canManageIngredients} />}
+        {activeTab === 'pizzas' && canManagePizzas && (
+          <PizzaList canManage={true} />
+        )}
+
+        {activeTab === 'ingredients' && canManageIngredients && (
+          <IngredientList canManage={true} />
+        )}
+
+        {activeTab === 'administration' && canAccessAdmin && (
+          <UserManagement 
+            canManageUsers={canManageUsers}
+            canManageRoles={canManageRoles}
+          />
+        )}
 
         {/* Mensaje si no tiene permisos */}
-        {!canReadPizzas && !canReadIngredients && !canManageUsers && activeTab !== 'profile' && (
-          <div style={{ textAlign: 'center', marginTop: '50px' }}>
-            <h3>🚫 Acceso Limitado</h3>
-            <p style={{ color: '#6b7280' }}>
-              No tienes permisos para acceder a las funciones del sistema. 
-              Contacta a un administrador para obtener los roles necesarios.
+        {!canManagePizzas && !canManageIngredients && !canAccessAdmin && activeTab !== 'profile' && (
+          <div style={{ textAlign: 'center', marginTop: '50px', padding: '40px' }}>
+            <div style={{ fontSize: '64px', marginBottom: '20px' }}>🔒</div>
+            <h3 style={{ color: '#4a5568', marginBottom: '15px' }}>Acceso Restringido</h3>
+            <p style={{ color: '#6b7280', fontSize: '16px', marginBottom: '10px' }}>
+              No tienes permisos para acceder a esta sección del sistema.
             </p>
+            <p style={{ color: '#9ca3af', fontSize: '14px' }}>
+              Para obtener acceso, contacta a un administrador del sistema.
+            </p>
+            <div style={{ 
+              background: 'rgba(239, 68, 68, 0.1)', 
+              padding: '15px', 
+              borderRadius: '12px', 
+              marginTop: '20px',
+              border: '1px solid rgba(239, 68, 68, 0.2)'
+            }}>
+              <p style={{ color: '#dc2626', fontWeight: '600', margin: 0 }}>
+                💡 Roles disponibles en el sistema:
+              </p>
+              <ul style={{ color: '#7f1d1d', marginTop: '10px', textAlign: 'left' }}>
+                <li><strong>Administrador:</strong> Gestión de usuarios y roles</li>
+                <li><strong>Chef Pizzas:</strong> Gestión completa de pizzas y recetas</li>
+                <li><strong>Chef Ingredientes:</strong> Gestión completa de ingredientes</li>
+              </ul>
+            </div>
           </div>
         )}
       </div>

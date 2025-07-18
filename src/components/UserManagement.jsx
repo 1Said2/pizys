@@ -3,8 +3,9 @@ import { gql, useQuery, useMutation } from '@apollo/client';
 import { PERMISSIONS } from '../constants/permissions';
 import { usePermissions } from '../hooks/usePermissions';
 
-const GET_USERS_WITH_ROLES = gql`
-  query GetUsersWithRoles {
+// Definir las consultas por separado para manejar los permisos correctamente
+const GET_USERS_BASIC = gql`
+  query GetUsersBasic {
     users {
       cedula
       nombre
@@ -16,11 +17,32 @@ const GET_USERS_WITH_ROLES = gql`
         descripcion
       }
     }
+    rolesForAssignment {
+      id
+      nombre
+      descripcion
+      estado
+    }
+  }
+`;
+
+const GET_ROLES_AND_FUNCTIONS = gql`
+  query GetRolesAndFunctions {
     roles {
       id
       nombre
       descripcion
       estado
+      funciones {
+        id
+        nombre
+        descripcion
+      }
+    }
+    functions {
+      id
+      nombre
+      descripcion
     }
   }
 `;
@@ -82,16 +104,65 @@ const REMOVE_ROLE = gql`
   }
 `;
 
-function UserManagement() {
-  const { loading, error, data, refetch } = useQuery(GET_USERS_WITH_ROLES);
+const ASSIGN_FUNCTION_TO_ROLE = gql`
+  mutation AssignFunctionToRole($roleId: ID!, $functionId: ID!) {
+    assignFunctionToRole(roleId: $roleId, functionId: $functionId) {
+      id
+      nombre
+      funciones {
+        id
+        nombre
+      }
+    }
+  }
+`;
+
+const REMOVE_FUNCTION_FROM_ROLE = gql`
+  mutation RemoveFunctionFromRole($roleId: ID!, $functionId: ID!) {
+    removeFunctionFromRole(roleId: $roleId, functionId: $functionId) {
+      id
+      nombre
+      funciones {
+        id
+        nombre
+      }
+    }
+  }
+`;
+
+const CHANGE_PASSWORD = gql`
+  mutation ChangeUserPassword($input: ChangePasswordInput!) {
+    changeUserPassword(input: $input) {
+      cedula
+      nombre
+    }
+  }
+`;
+
+function UserManagement({ canManageUsers, canManageRoles }) {
+  const { hasPermission } = usePermissions();
+  
+  // Verificar permisos específicos
+  const canManageUsersPermission = hasPermission(PERMISSIONS.GESTIONAR_USUARIOS);
+  const canManageRolesPermission = hasPermission(PERMISSIONS.GESTIONAR_ROLES);
+
+  // Usar consultas condicionales según los permisos
+  const { loading: loadingUsers, error: errorUsers, data: dataUsers, refetch: refetchUsers } = useQuery(GET_USERS_BASIC, {
+    skip: !canManageUsersPermission
+  });
+
+  const { loading: loadingRoles, error: errorRoles, data: dataRoles, refetch: refetchRoles } = useQuery(GET_ROLES_AND_FUNCTIONS, {
+    skip: !canManageRolesPermission
+  });
+
   const [createUser] = useMutation(CREATE_USER);
   const [updateUserStatus] = useMutation(UPDATE_USER_STATUS);
   const [updateUserInfo] = useMutation(UPDATE_USER_INFO);
   const [assignRole] = useMutation(ASSIGN_ROLE);
   const [removeRole] = useMutation(REMOVE_ROLE);
-  
-  // Hook de permisos
-  const { hasPermission } = usePermissions();
+  const [assignFunctionToRole] = useMutation(ASSIGN_FUNCTION_TO_ROLE);
+  const [removeFunctionFromRole] = useMutation(REMOVE_FUNCTION_FROM_ROLE);
+  const [changePassword] = useMutation(CHANGE_PASSWORD);
   
   const [editingUser, setEditingUser] = useState(null);
   const [editForm, setEditForm] = useState({ nombre: '', correo: '' });
@@ -99,6 +170,8 @@ function UserManagement() {
   const [selectedRole, setSelectedRole] = useState('');
   const [activeSection, setActiveSection] = useState('users');
   const [statusMessage, setStatusMessage] = useState('');
+  const [managingRole, setManagingRole] = useState(null);
+  const [selectedFunction, setSelectedFunction] = useState('');
   
   // Estados para crear nuevo usuario
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -109,22 +182,25 @@ function UserManagement() {
     contrasena: ''
   });
 
-  // Verificar permisos específicos
-  const canCreateUsers = hasPermission(PERMISSIONS.CREAR_USUARIOS);
-  const canEditUsers = hasPermission(PERMISSIONS.EDITAR_USUARIOS);
-  const canChangeUserStatus = hasPermission(PERMISSIONS.CAMBIAR_ESTADO_USUARIOS);
-  const canAssignRoles = hasPermission(PERMISSIONS.ASIGNAR_ROLES);
-  const canListRoles = hasPermission(PERMISSIONS.LISTAR_ROLES);
+  // Estados para cambiar contraseña
+  const [changingPassword, setChangingPassword] = useState(null);
+  const [newPassword, setNewPassword] = useState('');
 
   const showMessage = (message, type = 'success') => {
     setStatusMessage({ text: message, type });
     setTimeout(() => setStatusMessage(''), 3000);
   };
 
+  // Función para refrescar todas las consultas
+  const refetchAll = () => {
+    if (canManageUsersPermission) refetchUsers();
+    if (canManageRolesPermission) refetchRoles();
+  };
+
   const handleCreateUser = async (e) => {
     e.preventDefault();
     
-    if (!canCreateUsers) {
+    if (!canManageUsersPermission) {
       showMessage('No tienes permisos para crear usuarios', 'error');
       return;
     }
@@ -141,7 +217,7 @@ function UserManagement() {
       
       setCreateForm({ cedula: '', nombre: '', correo: '', contrasena: '' });
       setShowCreateForm(false);
-      refetch();
+      refetchAll();
       showMessage('Usuario creado exitosamente');
     } catch (err) {
       showMessage(`Error al crear usuario: ${err.message}`, 'error');
@@ -149,7 +225,7 @@ function UserManagement() {
   };
 
   const handleToggleStatus = async (cedula, currentStatus) => {
-    if (!canChangeUserStatus) {
+    if (!canManageUsersPermission) {
       showMessage('No tienes permisos para cambiar el estado de usuarios', 'error');
       return;
     }
@@ -158,7 +234,7 @@ function UserManagement() {
       await updateUserStatus({
         variables: { cedula, estado: !currentStatus }
       });
-      refetch();
+      refetchAll();
       showMessage(`Usuario ${!currentStatus ? 'activado' : 'desactivado'} exitosamente`);
     } catch (err) {
       showMessage(`Error: ${err.message}`, 'error');
@@ -166,7 +242,7 @@ function UserManagement() {
   };
 
   const handleEditUser = (user) => {
-    if (!canEditUsers) {
+    if (!canManageUsersPermission) {
       showMessage('No tienes permisos para editar usuarios', 'error');
       return;
     }
@@ -176,7 +252,7 @@ function UserManagement() {
   };
 
   const handleSaveEdit = async (cedula) => {
-    if (!canEditUsers) {
+    if (!canManageUsersPermission) {
       showMessage('No tienes permisos para editar usuarios', 'error');
       return;
     }
@@ -186,7 +262,7 @@ function UserManagement() {
         variables: { cedula, input: editForm }
       });
       setEditingUser(null);
-      refetch();
+      refetchAll();
       showMessage('Usuario actualizado exitosamente');
     } catch (err) {
       showMessage(`Error: ${err.message}`, 'error');
@@ -194,7 +270,7 @@ function UserManagement() {
   };
 
   const handleAssignRole = async (userCedula) => {
-    if (!canAssignRoles) {
+    if (!canManageUsersPermission) {
       showMessage('No tienes permisos para asignar roles', 'error');
       return;
     }
@@ -205,7 +281,7 @@ function UserManagement() {
       await assignRole({
         variables: { userCedula, roleId: selectedRole }
       });
-      refetch();
+      refetchAll();
       setSelectedRole('');
       showMessage('Rol asignado exitosamente');
     } catch (err) {
@@ -214,7 +290,7 @@ function UserManagement() {
   };
 
   const handleRemoveRole = async (userCedula, roleId) => {
-    if (!canAssignRoles) {
+    if (!canManageUsersPermission) {
       showMessage('No tienes permisos para remover roles', 'error');
       return;
     }
@@ -223,21 +299,108 @@ function UserManagement() {
       await removeRole({
         variables: { userCedula, roleId }
       });
-      refetch();
+      refetchAll();
       showMessage('Rol removido exitosamente');
     } catch (err) {
       showMessage(`Error: ${err.message}`, 'error');
     }
   };
 
-  if (loading) return <p>Cargando sistema de administración...</p>;
-  if (error) return <p style={{ color: 'red' }}>Error: {error.message}</p>;
+  const handleAssignFunctionToRole = async (roleId) => {
+    if (!canManageRolesPermission) {
+      showMessage('No tienes permisos para gestionar roles', 'error');
+      return;
+    }
+    
+    if (!selectedFunction) return;
+    
+    try {
+      await assignFunctionToRole({
+        variables: { roleId, functionId: selectedFunction }
+      });
+      refetchAll();
+      setSelectedFunction('');
+      showMessage('Función asignada al rol exitosamente');
+    } catch (err) {
+      showMessage(`Error: ${err.message}`, 'error');
+    }
+  };
+
+  const handleRemoveFunctionFromRole = async (roleId, functionId) => {
+    if (!canManageRolesPermission) {
+      showMessage('No tienes permisos para gestionar roles', 'error');
+      return;
+    }
+    
+    try {
+      await removeFunctionFromRole({
+        variables: { roleId, functionId }
+      });
+      refetchAll();
+      showMessage('Función removida del rol exitosamente');
+    } catch (err) {
+      showMessage(`Error: ${err.message}`, 'error');
+    }
+  };
+
+  const handleChangePassword = async (cedula) => {
+    if (!canManageUsersPermission) {
+      showMessage('No tienes permisos para cambiar contraseñas', 'error');
+      return;
+    }
+    
+    if (!newPassword || newPassword.length < 6) {
+      showMessage('La contraseña debe tener al menos 6 caracteres', 'error');
+      return;
+    }
+    
+    try {
+      await changePassword({
+        variables: { 
+          input: { 
+            cedula, 
+            nuevaContrasena: newPassword 
+          } 
+        }
+      });
+      setChangingPassword(null);
+      setNewPassword('');
+      showMessage('Contraseña actualizada exitosamente');
+    } catch (err) {
+      showMessage(`Error: ${err.message}`, 'error');
+    }
+  };
+
+  // Manejar estados de carga y errores
+  if ((canManageUsersPermission && loadingUsers) || (canManageRolesPermission && loadingRoles)) {
+    return <p>Cargando sistema de administración...</p>;
+  }
+
+  if ((canManageUsersPermission && errorUsers) || (canManageRolesPermission && errorRoles)) {
+    const error = errorUsers || errorRoles;
+    return <p style={{ color: 'red' }}>Error: {error.message}</p>;
+  }
+
+  // Combinar datos de ambas consultas
+  const combinedData = {
+    users: dataUsers?.users || [],
+    rolesForAssignment: dataUsers?.rolesForAssignment || [],
+    roles: dataRoles?.roles || [],
+    functions: dataRoles?.functions || []
+  };
 
   const getAvailableRoles = (user) => {
     const userRoleIds = user.roles?.map(r => r.id.toString()) || [];
-    return data?.roles?.filter(r => 
+    return combinedData.rolesForAssignment.filter(r => 
       r.estado && !userRoleIds.includes(r.id.toString())
-    ) || [];
+    );
+  };
+
+  const getAvailableFunctions = (role) => {
+    const roleFunctionIds = role.funciones?.map(f => f.id.toString()) || [];
+    return combinedData.functions.filter(f => 
+      !roleFunctionIds.includes(f.id.toString())
+    );
   };
 
   return (
@@ -266,21 +429,23 @@ function UserManagement() {
         marginBottom: '30px',
         justifyContent: 'center'
       }}>
-        <button 
-          onClick={() => setActiveSection('users')}
-          style={{
-            background: activeSection === 'users' ? 
-              'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' : 
-              'rgba(255, 255, 255, 0.8)',
-            color: activeSection === 'users' ? 'white' : '#4a5568',
-            padding: '12px 24px',
-            borderRadius: '25px',
-            border: activeSection === 'users' ? 'none' : '2px solid #e2e8f0'
-          }}
-        >
-          👥 Gestión de Usuarios
-        </button>
-        {canListRoles && (
+        {canManageUsersPermission && (
+          <button 
+            onClick={() => setActiveSection('users')}
+            style={{
+              background: activeSection === 'users' ? 
+                'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' : 
+                'rgba(255, 255, 255, 0.8)',
+              color: activeSection === 'users' ? 'white' : '#4a5568',
+              padding: '12px 24px',
+              borderRadius: '25px',
+              border: activeSection === 'users' ? 'none' : '2px solid #e2e8f0'
+            }}
+          >
+            👥 Gestión de Usuarios
+          </button>
+        )}
+        {canManageRolesPermission && (
           <button 
             onClick={() => setActiveSection('roles')}
             style={{
@@ -299,28 +464,26 @@ function UserManagement() {
       </div>
 
       {/* Sección de Gestión de Usuarios */}
-      {activeSection === 'users' && (
+      {activeSection === 'users' && canManageUsersPermission && (
         <div>
-          {/* Botón para crear nuevo usuario - Solo si tiene permiso */}
-          {canCreateUsers && (
-            <div style={{ marginBottom: '20px', textAlign: 'center' }}>
-              <button 
-                onClick={() => setShowCreateForm(!showCreateForm)}
-                style={{
-                  background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                  color: 'white',
-                  padding: '12px 24px',
-                  fontSize: '16px',
-                  fontWeight: '600'
-                }}
-              >
-                {showCreateForm ? '❌ Cancelar' : '➕ Crear Nuevo Usuario'}
-              </button>
-            </div>
-          )}
+          {/* Botón para crear nuevo usuario */}
+          <div style={{ marginBottom: '20px', textAlign: 'center' }}>
+            <button 
+              onClick={() => setShowCreateForm(!showCreateForm)}
+              style={{
+                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                color: 'white',
+                padding: '12px 24px',
+                fontSize: '16px',
+                fontWeight: '600'
+              }}
+            >
+              {showCreateForm ? '❌ Cancelar' : '➕ Crear Nuevo Usuario'}
+            </button>
+          </div>
 
           {/* Formulario para crear usuario */}
-          {showCreateForm && canCreateUsers && (
+          {showCreateForm && (
             <div style={{
               background: 'rgba(255, 255, 255, 0.9)',
               padding: '25px',
@@ -422,27 +585,8 @@ function UserManagement() {
             </div>
           )}
 
-          {/* Estadísticas */}
-          <div style={{ marginBottom: '20px' }}>
-            <h4>📊 Estadísticas de Usuarios:</h4>
-            <div style={{ display: 'flex', gap: '15px', marginBottom: '20px' }}>
-              <div className="info-card">
-                <strong>Total Usuarios:</strong> {data?.users?.length || 0}
-              </div>
-              <div className="info-card">
-                <strong>Activos:</strong> {data?.users?.filter(u => u.estado).length || 0}
-              </div>
-              <div className="info-card">
-                <strong>Inactivos:</strong> {data?.users?.filter(u => !u.estado).length || 0}
-              </div>
-              <div className="info-card">
-                <strong>Sin Roles:</strong> {data?.users?.filter(u => !u.roles || u.roles.length === 0).length || 0}
-              </div>
-            </div>
-          </div>
-
           {/* Lista de usuarios existentes */}
-          {data?.users?.map(user => {
+          {combinedData.users.map(user => {
             const availableRoles = getAvailableRoles(user);
             
             return (
@@ -485,113 +629,304 @@ function UserManagement() {
                           </span>
                         </p>
                         
-                        {/* Gestión de Roles - Solo si tiene permisos */}
-                        {canAssignRoles && (
-                          <div style={{ marginTop: '15px' }}>
-                            <strong>🎭 Roles asignados:</strong>
-                            {user.roles?.length > 0 ? (
-                              <div style={{ marginTop: '10px' }}>
-                                {user.roles.map(role => (
-                                  <div key={role.id} style={{ 
-                                    display: 'flex', 
-                                    justifyContent: 'space-between', 
-                                    alignItems: 'center',
-                                    background: '#f0f9ff',
-                                    padding: '8px 12px',
-                                    margin: '5px 0',
-                                    borderRadius: '8px',
-                                    border: '1px solid #e0f2fe'
-                                  }}>
-                                    <span><strong>{role.nombre}</strong> - {role.descripcion}</span>
-                                    <button 
-                                      onClick={() => handleRemoveRole(user.cedula, role.id)}
-                                      style={{ 
-                                        background: 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)',
-                                        padding: '4px 8px',
-                                        fontSize: '12px'
-                                      }}
-                                    >
-                                      ❌ Remover
-                                    </button>
-                                  </div>
-                                ))}
-                              </div>
-                            ) : (
-                              <p style={{ color: '#6b7280', fontStyle: 'italic' }}>Sin roles asignados</p>
-                            )}
-
-                            {/* Asignar nuevo rol */}
-                            {availableRoles.length > 0 && (
-                              <div style={{ marginTop: '15px' }}>
-                                <strong>➕ Asignar nuevo rol:</strong>
-                                <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-                                  <select 
-                                    value={managingRoles === user.cedula ? selectedRole : ''}
-                                    onChange={(e) => {
-                                      setManagingRoles(user.cedula);
-                                      setSelectedRole(e.target.value);
-                                    }}
-                                    style={{ flex: 1, padding: '8px' }}
-                                  >
-                                    <option value="">Seleccionar rol...</option>
-                                    {availableRoles.map(role => (
-                                      <option key={role.id} value={role.id}>
-                                        {role.nombre} - {role.descripcion}
-                                      </option>
-                                    ))}
-                                  </select>
-                                  <button 
-                                    onClick={() => handleAssignRole(user.cedula)}
-                                    disabled={!selectedRole || managingRoles !== user.cedula}
-                                  >
-                                    ➕ Asignar
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                        
-                        {/* Mostrar roles sin opción de gestión si no tiene permisos */}
-                        {!canAssignRoles && user.roles?.length > 0 && (
-                          <div style={{ marginTop: '15px' }}>
-                            <strong>🎭 Roles asignados:</strong>
+                        {/* Gestión de Roles */}
+                        <div style={{ marginTop: '15px' }}>
+                          <strong>🎭 Roles asignados:</strong>
+                          {user.roles?.length > 0 ? (
                             <div style={{ marginTop: '10px' }}>
                               {user.roles.map(role => (
                                 <div key={role.id} style={{ 
+                                  display: 'flex', 
+                                  justifyContent: 'space-between', 
+                                  alignItems: 'center',
                                   background: '#f0f9ff',
                                   padding: '8px 12px',
                                   margin: '5px 0',
                                   borderRadius: '8px',
                                   border: '1px solid #e0f2fe'
                                 }}>
-                                  <strong>{role.nombre}</strong> - {role.descripcion}
+                                  <span><strong>{role.nombre}</strong> - {role.descripcion}</span>
+                                  <button 
+                                    onClick={() => handleRemoveRole(user.cedula, role.id)}
+                                    style={{ 
+                                      background: 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)',
+                                      padding: '4px 8px',
+                                      fontSize: '12px'
+                                    }}
+                                  >
+                                    ❌ Remover
+                                  </button>
                                 </div>
                               ))}
                             </div>
-                          </div>
-                        )}
+                          ) : (
+                            <p style={{ color: '#6b7280', fontStyle: 'italic' }}>Sin roles asignados</p>
+                          )}
+
+                          {/* Asignar nuevo rol */}
+                          {availableRoles.length > 0 && (
+                            <div style={{ marginTop: '15px' }}>
+                              <strong>➕ Asignar nuevo rol:</strong>
+                              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                                <select 
+                                  value={managingRoles === user.cedula ? selectedRole : ''}
+                                  onChange={(e) => {
+                                    setManagingRoles(user.cedula);
+                                    setSelectedRole(e.target.value);
+                                  }}
+                                  style={{ flex: 1, padding: '8px' }}
+                                >
+                                  <option value="">Seleccionar rol...</option>
+                                  {availableRoles.map(role => (
+                                    <option key={role.id} value={role.id}>
+                                      {role.nombre} - {role.descripcion}
+                                    </option>
+                                  ))}
+                                </select>
+                                <button 
+                                  onClick={() => handleAssignRole(user.cedula)}
+                                  disabled={!selectedRole || managingRoles !== user.cedula}
+                                >
+                                  ➕ Asignar
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
                   
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginLeft: '20px' }}>
-                    {canEditUsers && (
-                      <button onClick={() => handleEditUser(user)}>
-                        ✏️ Editar
-                      </button>
-                    )}
-                    {canChangeUserStatus && (
-                      <button 
-                        onClick={() => handleToggleStatus(user.cedula, user.estado)}
-                        style={{ 
-                          background: user.estado ? 
-                            'linear-gradient(135deg, #dc3545 0%, #c82333 100%)' : 
-                            'linear-gradient(135deg, #28a745 0%, #20c997 100%)'
+                    <button onClick={() => handleEditUser(user)}>
+                      ✏️ Editar
+                    </button>
+                    
+                    {/* NUEVO: Botón para cambiar contraseña */}
+                    <button 
+                      onClick={() => setChangingPassword(user.cedula)}
+                      style={{
+                        background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+                        color: 'white',
+                        padding: '8px 16px',
+                        fontSize: '12px',
+                        fontWeight: '600'
+                      }}
+                    >
+                      🔑 Cambiar Contraseña
+                    </button>
+                    
+                    <button 
+                      onClick={() => handleToggleStatus(user.cedula, user.estado)}
+                      style={{ 
+                        background: user.estado ? 
+                          'linear-gradient(135deg, #dc3545 0%, #c82333 100%)' : 
+                          'linear-gradient(135deg, #28a745 0%, #20c997 100%)'
+                      }}
+                    >
+                      {user.estado ? '🚫 Desactivar' : '✅ Activar'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Modal para cambiar contraseña */}
+                {changingPassword === user.cedula && (
+                  <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    background: 'rgba(0, 0, 0, 0.5)',
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    zIndex: 1000
+                  }}>
+                    <div style={{
+                      background: 'white',
+                      padding: '30px',
+                      borderRadius: '15px',
+                      minWidth: '400px',
+                      maxWidth: '500px'
+                    }}>
+                      <h4>🔑 Cambiar Contraseña</h4>
+                      <p style={{ color: '#6b7280', marginBottom: '20px' }}>
+                        Usuario: <strong>{user.nombre}</strong>
+                      </p>
+                      
+                      <input
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Nueva contraseña (mínimo 6 caracteres)"
+                        style={{
+                          width: '100%',
+                          padding: '12px',
+                          borderRadius: '8px',
+                          border: '2px solid #e2e8f0',
+                          marginBottom: '20px'
                         }}
-                      >
-                        {user.estado ? '🚫 Desactivar' : '✅ Activar'}
-                      </button>
+                      />
+                      
+                      <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                        <button 
+                          onClick={() => {
+                            setChangingPassword(null);
+                            setNewPassword('');
+                          }}
+                          style={{
+                            background: 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)',
+                            color: 'white',
+                            padding: '10px 20px'
+                          }}
+                        >
+                          ❌ Cancelar
+                        </button>
+                        <button 
+                          onClick={() => handleChangePassword(user.cedula)}
+                          style={{
+                            background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+                            color: 'white',
+                            padding: '10px 20px'
+                          }}
+                        >
+                          🔑 Cambiar Contraseña
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Sección de Gestión de Roles */}
+      {activeSection === 'roles' && canManageRolesPermission && (
+        <div>
+          <h4>🎭 Gestión de Roles y Funciones</h4>
+          <p style={{ color: '#6b7280', marginBottom: '20px' }}>
+            Administra qué funciones (permisos) tiene cada rol del sistema
+          </p>
+          
+          {combinedData.roles.map(role => {
+            const availableFunctions = getAvailableFunctions(role);
+            
+            return (
+              <div key={role.id} className={`item-card ${role.estado ? 'active' : 'inactive'}`}>
+                <h4>🎭 {role.nombre}</h4>
+                <p><strong>Descripción:</strong> {role.descripcion}</p>
+                <p><strong>Estado:</strong> 
+                  <span style={{ 
+                    color: role.estado ? '#10b981' : '#ef4444',
+                    fontWeight: 'bold',
+                    marginLeft: '8px'
+                  }}>
+                    {role.estado ? '✅ Activo' : '❌ Inactivo'}
+                  </span>
+                </p>
+                
+                {/* Funciones asignadas al rol */}
+                <div style={{ marginTop: '15px' }}>
+                  <strong>🔧 Funciones asignadas:</strong>
+                  {role.funciones?.length > 0 ? (
+                    <div style={{ marginTop: '10px' }}>
+                      {role.funciones.map(funcion => (
+                        <div key={funcion.id} style={{ 
+                          display: 'flex', 
+                          justifyContent: 'space-between', 
+                          alignItems: 'center',
+                          background: '#e6fffa',
+                          padding: '8px 12px',
+                          margin: '5px 0',
+                          borderRadius: '8px',
+                          border: '1px solid #81e6d9'
+                        }}>
+                          <div>
+                            <strong style={{ color: '#234e52' }}>{funcion.nombre}</strong>
+                            <p style={{ color: '#4a5568', margin: '2px 0 0 0', fontSize: '12px' }}>
+                              {funcion.descripcion}
+                            </p>
+                          </div>
+                          <button 
+                            onClick={() => handleRemoveFunctionFromRole(role.id, funcion.id)}
+                            style={{ 
+                              background: 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)',
+                              padding: '4px 8px',
+                              fontSize: '12px'
+                            }}
+                          >
+                            ❌ Quitar
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style={{ color: '#6b7280', fontStyle: 'italic' }}>Sin funciones asignadas</p>
+                  )}
+
+                  {/* Asignar nueva función */}
+                  {availableFunctions.length > 0 && (
+                    <div style={{ marginTop: '15px' }}>
+                      <strong>➕ Asignar nueva función:</strong>
+                      <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                        <select 
+                          value={managingRole === role.id ? selectedFunction : ''}
+                          onChange={(e) => {
+                            setManagingRole(role.id);
+                            setSelectedFunction(e.target.value);
+                          }}
+                          style={{ flex: 1, padding: '8px' }}
+                        >
+                          <option value="">Seleccionar función...</option>
+                          {availableFunctions.map(funcion => (
+                            <option key={funcion.id} value={funcion.id}>
+                              {funcion.nombre} - {funcion.descripcion}
+                            </option>
+                          ))}
+                        </select>
+                        <button 
+                          onClick={() => handleAssignFunctionToRole(role.id)}
+                          disabled={!selectedFunction || managingRole !== role.id}
+                        >
+                          ➕ Asignar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                
+                {/* Usuarios con este rol */}
+                <div style={{ marginTop: '15px' }}>
+                  <strong>👥 Usuarios con este rol:</strong>
+                  <div style={{ 
+                    display: 'flex', 
+                    flexWrap: 'wrap', 
+                    gap: '8px',
+                    marginTop: '10px'
+                  }}>
+                    {combinedData.users.filter(user => 
+                      user.roles?.some(userRole => userRole.id === role.id)
+                    ).map(user => (
+                      <div key={user.cedula} style={{
+                        background: '#f0f9ff',
+                        padding: '4px 8px',
+                        borderRadius: '12px',
+                        fontSize: '12px',
+                        border: '1px solid #e0f2fe',
+                        color: '#0369a1'
+                      }}>
+                        {user.nombre}
+                      </div>
+                    ))}
+                    {combinedData.users.filter(user => 
+                      user.roles?.some(userRole => userRole.id === role.id)
+                    ).length === 0 && (
+                      <span style={{ color: '#6b7280', fontStyle: 'italic' }}>
+                        Sin usuarios asignados
+                      </span>
                     )}
                   </div>
                 </div>
@@ -601,61 +936,17 @@ function UserManagement() {
         </div>
       )}
 
-      {/* Sección de Gestión de Roles - Solo si tiene permisos */}
-      {activeSection === 'roles' && canListRoles && (
-        <div>
-          <h4>🎭 Información de Roles del Sistema</h4>
-          <p style={{ color: '#6b7280', marginBottom: '20px' }}>
-            Vista de solo lectura de los roles disponibles en el sistema
+      {/* Mensaje si no tiene permisos */}
+      {!canManageUsersPermission && !canManageRolesPermission && (
+        <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+          <div style={{ fontSize: '64px', marginBottom: '20px' }}>🔒</div>
+          <h3 style={{ color: '#4a5568', marginBottom: '15px' }}>Acceso Restringido</h3>
+          <p style={{ color: '#6b7280', fontSize: '16px', marginBottom: '10px' }}>
+            No tienes permisos para acceder a las funciones de administración.
           </p>
-          
-          {data?.roles?.map(role => (
-            <div key={role.id} className={`item-card ${role.estado ? 'active' : 'inactive'}`}>
-              <h4>🎭 {role.nombre}</h4>
-              <p><strong>Descripción:</strong> {role.descripcion}</p>
-              <p><strong>Estado:</strong> 
-                <span style={{ 
-                  color: role.estado ? '#10b981' : '#ef4444',
-                  fontWeight: 'bold',
-                  marginLeft: '8px'
-                }}>
-                  {role.estado ? '✅ Activo' : '❌ Inactivo'}
-                </span>
-              </p>
-              
-              <div style={{ marginTop: '15px' }}>
-                <strong>👥 Usuarios asignados:</strong>
-                <div style={{ 
-                  display: 'flex', 
-                  flexWrap: 'wrap', 
-                  gap: '8px',
-                  marginTop: '10px'
-                }}>
-                  {data?.users?.filter(user => 
-                    user.roles?.some(userRole => userRole.id === role.id)
-                  ).map(user => (
-                    <div key={user.cedula} style={{
-                      background: '#f0f9ff',
-                      padding: '4px 8px',
-                      borderRadius: '12px',
-                      fontSize: '12px',
-                      border: '1px solid #e0f2fe',
-                      color: '#0369a1'
-                    }}>
-                      {user.nombre}
-                    </div>
-                  ))}
-                  {data?.users?.filter(user => 
-                    user.roles?.some(userRole => userRole.id === role.id)
-                  ).length === 0 && (
-                    <span style={{ color: '#6b7280', fontStyle: 'italic' }}>
-                      Sin usuarios asignados
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
+          <p style={{ color: '#9ca3af', fontSize: '14px' }}>
+            Contacta a un administrador para obtener los permisos necesarios.
+          </p>
         </div>
       )}
     </div>

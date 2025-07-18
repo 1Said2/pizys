@@ -4,7 +4,7 @@ const { getUserPermissions, checkPermission } = require('../../middleware/permis
 const rbacResolvers = {
     Query: {
         users: async (parent, args, context) => {
-            await checkPermission(context, 'listar_usuarios');
+            await checkPermission(context, 'gestionar_usuarios');
             
             return await User.findAll({
                 include: [{
@@ -21,7 +21,7 @@ const rbacResolvers = {
         },
         
         roles: async (parent, args, context) => {
-            await checkPermission(context, 'listar_roles');
+            await checkPermission(context, 'gestionar_roles');
             
             return await Role.findAll({
                 where: { estado: true },
@@ -32,8 +32,17 @@ const rbacResolvers = {
             });
         },
         
+        rolesForAssignment: async (parent, args, context) => {
+            await checkPermission(context, 'gestionar_usuarios');
+            
+            return await Role.findAll({
+                where: { estado: true },
+                attributes: ['id', 'nombre', 'descripcion', 'estado']
+            });
+        },
+        
         functions: async (parent, args, context) => {
-            await checkPermission(context, 'listar_funciones');
+            await checkPermission(context, 'gestionar_roles');
             
             return await Function.findAll();
         },
@@ -49,7 +58,7 @@ const rbacResolvers = {
     
     Mutation: {
         createUser: async (parent, { input }, context) => {
-            await checkPermission(context, 'crear_usuarios');
+            await checkPermission(context, 'gestionar_usuarios');
             
             try {
                 const existingUser = await User.findOne({ 
@@ -78,7 +87,7 @@ const rbacResolvers = {
         },
 
         assignRoleToUser: async (parent, { userCedula, roleId }, context) => {
-            await checkPermission(context, 'asignar_roles');
+            await checkPermission(context, 'gestionar_usuarios');
             
             if (context.user.cedula === userCedula) {
                 throw new Error('No puedes modificar tus propios roles');
@@ -100,7 +109,7 @@ const rbacResolvers = {
                 throw new Error('El rol ya está asignado a este usuario');
             }
             
-            await user.addRole(role);
+            await user.addRoles(role);
             
             return await User.findByPk(userCedula, {
                 include: [{
@@ -117,7 +126,7 @@ const rbacResolvers = {
         },
         
         removeRoleFromUser: async (parent, { userCedula, roleId }, context) => {
-            await checkPermission(context, 'asignar_roles');
+            await checkPermission(context, 'gestionar_usuarios');
             
             if (context.user.cedula === userCedula) {
                 throw new Error('No puedes modificar tus propios roles');
@@ -130,21 +139,21 @@ const rbacResolvers = {
                 throw new Error('Usuario o rol no encontrado');
             }
             
-            if (role.nombre === 'Super Administrador') {
-                const superAdminCount = await User.count({
+            if (role.nombre === 'Administrador') {
+                const adminCount = await User.count({
                     include: [{
                         model: Role,
                         as: 'roles',
-                        where: { nombre: 'Super Administrador' }
+                        where: { nombre: 'Administrador' }
                     }]
                 });
                 
-                if (superAdminCount <= 1) {
-                    throw new Error('No se puede remover el último Super Administrador del sistema');
+                if (adminCount <= 1) {
+                    throw new Error('No se puede remover el último Administrador del sistema');
                 }
             }
             
-            await user.removeRole(role);
+            await user.removeRoles(role);
             
             return await User.findByPk(userCedula, {
                 include: [{
@@ -161,7 +170,7 @@ const rbacResolvers = {
         },
         
         updateUserStatus: async (parent, { cedula, estado }, context) => {
-            await checkPermission(context, 'cambiar_estado_usuarios');
+            await checkPermission(context, 'gestionar_usuarios');
             
             if (context.user.cedula === cedula) {
                 throw new Error('No puedes cambiar tu propio estado');
@@ -174,20 +183,20 @@ const rbacResolvers = {
             
             if (!estado && user.estado) {
                 const userRoles = await user.getRoles();
-                const isSuperAdmin = userRoles.some(role => role.nombre === 'Super Administrador');
+                const isAdmin = userRoles.some(role => role.nombre === 'Administrador');
                 
-                if (isSuperAdmin) {
-                    const activeSuperAdminCount = await User.count({
+                if (isAdmin) {
+                    const activeAdminCount = await User.count({
                         where: { estado: true },
                         include: [{
                             model: Role,
                             as: 'roles',
-                            where: { nombre: 'Super Administrador' }
+                            where: { nombre: 'Administrador' }
                         }]
                     });
                     
-                    if (activeSuperAdminCount <= 1) {
-                        throw new Error('No se puede desactivar el último Super Administrador activo');
+                    if (activeAdminCount <= 1) {
+                        throw new Error('No se puede desactivar el último Administrador activo');
                     }
                 }
             }
@@ -197,7 +206,7 @@ const rbacResolvers = {
         },
         
         updateUserInfo: async (parent, { cedula, input }, context) => {
-            await checkPermission(context, 'editar_usuarios');
+            await checkPermission(context, 'gestionar_usuarios');
             
             const user = await User.findByPk(cedula);
             if (!user) {
@@ -215,6 +224,95 @@ const rbacResolvers = {
             
             await user.update(input);
             return user;
+        },
+
+        // NUEVA FUNCIÓN: Cambiar contraseña de usuario
+        changeUserPassword: async (parent, { input }, context) => {
+            await checkPermission(context, 'gestionar_usuarios');
+            
+            const { cedula, nuevaContrasena } = input;
+            
+            if (!nuevaContrasena || nuevaContrasena.length < 6) {
+                throw new Error('La contraseña debe tener al menos 6 caracteres');
+            }
+            
+            const user = await User.findByPk(cedula);
+            if (!user) {
+                throw new Error('Usuario no encontrado');
+            }
+            
+            // Actualizar contraseña (el hook beforeUpdate en el modelo se encarga del hash)
+            await user.update({ contrasena: nuevaContrasena });
+            
+            return await User.findByPk(cedula, {
+                include: [{
+                    model: Role,
+                    as: 'roles',
+                    where: { estado: true },
+                    required: false,
+                    include: [{
+                        model: Function,
+                        as: 'funciones'
+                    }]
+                }]
+            });
+        },
+
+        assignFunctionToRole: async (parent, { roleId, functionId }, context) => {
+            await checkPermission(context, 'gestionar_roles');
+            
+            const role = await Role.findByPk(roleId);
+            const func = await Function.findByPk(functionId);
+            
+            if (!role || !func) {
+                throw new Error('Rol o función no encontrada');
+            }
+            
+            const existingFunction = await role.getFunciones({ where: { id: functionId } });
+            if (existingFunction.length > 0) {
+                throw new Error('La función ya está asignada a este rol');
+            }
+            
+            await role.addFunciones(func);
+            
+            return await Role.findByPk(roleId, {
+                include: [{ 
+                    model: Function, 
+                    as: 'funciones' 
+                }]
+            });
+        },
+        
+        removeFunctionFromRole: async (parent, { roleId, functionId }, context) => {
+            await checkPermission(context, 'gestionar_roles');
+            
+            const role = await Role.findByPk(roleId);
+            const func = await Function.findByPk(functionId);
+            
+            if (!role || !func) {
+                throw new Error('Rol o función no encontrada');
+            }
+            
+            if (role.nombre === 'Administrador') {
+                const criticalFunctions = ['gestionar_usuarios', 'gestionar_roles'];
+                if (criticalFunctions.includes(func.nombre)) {
+                    throw new Error(`No se puede remover ${func.nombre} del rol Administrador. Este permiso es crítico para el sistema.`);
+                }
+                
+                const roleFunctions = await role.getFunciones();
+                if (roleFunctions.length <= 1) {
+                    throw new Error('El rol Administrador debe tener al menos una función asignada');
+                }
+            }
+            
+            await role.removeFunciones(func);
+            
+            return await Role.findByPk(roleId, {
+                include: [{ 
+                    model: Function, 
+                    as: 'funciones' 
+                }]
+            });
         }
     }
 };

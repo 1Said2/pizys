@@ -56,10 +56,16 @@ input UserUpdateInput {
     correo: String
 }
 
+input ChangePasswordInput {
+    cedula: String!
+    nuevaContrasena: String!
+}
+
 type Query {
     me: User
     users: [User!]!
     roles: [Role!]!
+    rolesForAssignment: [Role!]!
     functions: [Function!]!
     userPermissions: [String!]!
     pizzas(id: Int): [pizza]
@@ -68,13 +74,24 @@ type Query {
 
 type Mutation {
     login(correo: String!, contrasena: String!): String!
+    
+    # Gestión de usuarios
     createUser(input: UserInput!): User!
     assignRoleToUser(userCedula: String!, roleId: ID!): User!
     removeRoleFromUser(userCedula: String!, roleId: ID!): User!
     updateUserStatus(cedula: String!, estado: Boolean!): User!
     updateUserInfo(cedula: String!, input: UserUpdateInput!): User!
+    changeUserPassword(input: ChangePasswordInput!): User!
+    
+    # Gestión de roles y funciones
+    assignFunctionToRole(roleId: ID!, functionId: ID!): Role!
+    removeFunctionFromRole(roleId: ID!, functionId: ID!): Role!
+    
+    # Gestión de pizzas
     createPizza(input: inputPizza!): pizza!
     updatePizza(id: Int!, input: inputPizza!): pizza!
     deletePizza(id: Int!): Boolean!
+    
+    # Gestión de ingredientes
     createIngredient(ing_name: String!, ing_calories: Float!, ing_state: Boolean!): Ingredients!
 }
