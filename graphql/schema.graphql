@@ -77,4 +77,5 @@ type Mutation {
     updatePizza(id: Int!, input: inputPizza!): pizza!
     deletePizza(id: Int!): Boolean!
     createIngredient(ing_name: String!, ing_calories: Float!, ing_state: Boolean!): Ingredients!
+    updateIngredient(ing_id: Int!, ing_name: String!, ing_calories: Float!, ing_state: Boolean!): Ingredients!
 }

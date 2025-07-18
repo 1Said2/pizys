@@ -9,6 +9,16 @@ const ingredientResolvers = {
         ing_state
       });
       return newIngredient;
+    },
+    async updateIngredient(_, { ing_id, ing_name, ing_calories, ing_state }) {
+      const updatedIngredient = await Ingredients.update({
+        ing_name,
+        ing_calories,
+        ing_state
+      }, {
+        where: { ing_id }
+      });
+      return await Ingredients.findByPk(ing_id);
     }
   }
 };

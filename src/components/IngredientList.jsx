@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { gql, useQuery } from '@apollo/client';
 import AddIngredient from './AddIngredient';
+import EditIngredient from './EditIngredient';
 
 const GET_INGREDIENTS = gql`
   query GetIngredients {
@@ -15,6 +16,7 @@ const GET_INGREDIENTS = gql`
 
 function IngredientList({ canManage = false }) {
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingIngredient, setEditingIngredient] = useState(null);
   const { loading, error, data, refetch } = useQuery(GET_INGREDIENTS);
 
   if (loading) return <p>Cargando ingredientes...</p>;
@@ -31,6 +33,16 @@ function IngredientList({ canManage = false }) {
             setShowAddForm(false);
             refetch();
           }}
+        />
+      )}
+      {editingIngredient && (
+        <EditIngredient
+          ingredient={editingIngredient}
+          onIngredientUpdated={() => {
+            setEditingIngredient(null);
+            refetch();
+          }}
+          onCancel={() => setEditingIngredient(null)}
         />
       )}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
@@ -115,7 +127,7 @@ function IngredientList({ canManage = false }) {
                       cursor: 'pointer',
                       fontSize: 12
                     }}
-                    onClick={() => alert('Función de editar próximamente')}
+                    onClick={() => setEditingIngredient(ingredient)}
                   >
                     ✏️ Editar
                   </button>
