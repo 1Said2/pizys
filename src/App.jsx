@@ -21,6 +21,7 @@ function App() {
   const { loading, error, data, refetch } = useQuery(GET_CURRENT_USER, {
     skip: !isAuthenticated,
     fetchPolicy: 'network-only',
+    errorPolicy: 'all' // Capturar todos los errores
   });
 
   const handleLoginSuccess = () => {
@@ -39,17 +40,64 @@ function App() {
   }
 
   // Si está autenticado, mostrar dashboard
-  if (loading) return <p>Cargando información...</p>;
+  if (loading) return (
+    <div style={{ 
+      display: 'flex', 
+      justifyContent: 'center', 
+      alignItems: 'center', 
+      minHeight: '100vh',
+      flexDirection: 'column',
+      gap: '20px'
+    }}>
+      <div style={{ fontSize: '48px' }}>🔄</div>
+      <p style={{ fontSize: '18px', color: '#4a5568' }}>Cargando información del usuario...</p>
+    </div>
+  );
+
   if (error) {
     console.error("Error en App al obtener usuario:", error);
-    if (error.message === 'No autenticado') {
+    
+    // Si es error de autenticación o usuario inactivo, hacer logout
+    if (error.message.includes('No autenticado') || error.message.includes('inactivo')) {
       handleLogout();
       return null;
     }
-    return <p style={{ color: 'red' }}>Error: {error.message}</p>;
+    
+    return (
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center', 
+        minHeight: '100vh',
+        flexDirection: 'column',
+        gap: '20px',
+        padding: '20px'
+      }}>
+        <div style={{ fontSize: '64px' }}>❌</div>
+        <h2 style={{ color: '#dc3545', textAlign: 'center' }}>Error del Sistema</h2>
+        <p style={{ color: '#6b7280', textAlign: 'center', maxWidth: '500px' }}>
+          {error.message}
+        </p>
+        <button 
+          onClick={handleLogout}
+          style={{
+            background: 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)',
+            color: 'white',
+            padding: '12px 24px',
+            border: 'none',
+            borderRadius: '8px',
+            fontSize: '16px',
+            fontWeight: '600',
+            cursor: 'pointer'
+          }}
+        >
+          🔄 Reintentar Login
+        </button>
+      </div>
+    );
   }
 
-  return <Dashboard onLogout={handleLogout} />;
+  return <Dashboard user={data.me} onLogout={handleLogout} />;
 }
 
 export default App;

@@ -1,3 +1,8 @@
+# Directivas de autorización
+directive @requireAuth on FIELD_DEFINITION
+directive @requirePermissions(permissions: [String!]!) on FIELD_DEFINITION
+directive @requireOwner(field: String = "cedula") on FIELD_DEFINITION
+
 type User {
     cedula: String!
     nombre: String!
@@ -56,26 +61,53 @@ input UserUpdateInput {
     correo: String
 }
 
+input ChangePasswordInput {
+    cedula: String!
+    nuevaContrasena: String!
+}
+
 type Query {
-    me: User
-    users: [User!]!
-    roles: [Role!]!
-    functions: [Function!]!
-    userPermissions: [String!]!
-    pizzas(id: Int): [pizza]
-    ingredients(id: Int): [Ingredients]
+    # Acceso libre
+    me: User @requireAuth
+    
+    # Gestión de usuarios (requiere permisos específicos)
+    users: [User!]! @requirePermissions(permissions: ["gestionar_usuarios"])
+    rolesForAssignment: [Role!]! @requirePermissions(permissions: ["gestionar_usuarios"])
+    userPermissions: [String!]! @requireAuth
+    
+    # Gestión de roles (requiere permisos específicos)
+    roles: [Role!]! @requirePermissions(permissions: ["gestionar_roles"])
+    functions: [Function!]! @requirePermissions(permissions: ["gestionar_roles"])
+    
+    # Gestión de pizzas (requiere permisos específicos)
+    pizzas(id: Int): [pizza] @requirePermissions(permissions: ["gestionar_pizzas"])
+    
+    # Gestión de ingredientes (requiere permisos específicos)
+    ingredients(id: Int): [Ingredients] @requirePermissions(permissions: ["gestionar_ingredientes"])
 }
 
 type Mutation {
+    # Acceso libre
     login(correo: String!, contrasena: String!): String!
-    createUser(input: UserInput!): User!
-    assignRoleToUser(userCedula: String!, roleId: ID!): User!
-    removeRoleFromUser(userCedula: String!, roleId: ID!): User!
-    updateUserStatus(cedula: String!, estado: Boolean!): User!
-    updateUserInfo(cedula: String!, input: UserUpdateInput!): User!
-    createPizza(input: inputPizza!): pizza!
-    updatePizza(id: Int!, input: inputPizza!): pizza!
-    deletePizza(id: Int!): Boolean!
-    createIngredient(ing_name: String!, ing_calories: Float!, ing_state: Boolean!): Ingredients!
+    
+    # Gestión de usuarios (requiere permisos específicos)
+    createUser(input: UserInput!): User! @requirePermissions(permissions: ["gestionar_usuarios"])
+    assignRoleToUser(userCedula: String!, roleId: ID!): User! @requirePermissions(permissions: ["gestionar_usuarios"])
+    removeRoleFromUser(userCedula: String!, roleId: ID!): User! @requirePermissions(permissions: ["gestionar_usuarios"])
+    updateUserStatus(cedula: String!, estado: Boolean!): User! @requirePermissions(permissions: ["gestionar_usuarios"])
+    updateUserInfo(cedula: String!, input: UserUpdateInput!): User! @requirePermissions(permissions: ["gestionar_usuarios"])
+    changeUserPassword(input: ChangePasswordInput!): User! @requirePermissions(permissions: ["gestionar_usuarios"])
+    
+    # Gestión de roles (requiere permisos específicos)
+    assignFunctionToRole(roleId: ID!, functionId: ID!): Role! @requirePermissions(permissions: ["gestionar_roles"])
+    removeFunctionFromRole(roleId: ID!, functionId: ID!): Role! @requirePermissions(permissions: ["gestionar_roles"])
+    
+    # Gestión de pizzas (requiere permisos específicos)
+    createPizza(input: inputPizza!): pizza! @requirePermissions(permissions: ["gestionar_pizzas"])
+    updatePizza(id: Int!, input: inputPizza!): pizza! @requirePermissions(permissions: ["gestionar_pizzas"])
+    deletePizza(id: Int!): Boolean! @requirePermissions(permissions: ["gestionar_pizzas"])
+    
+    # Gestión de ingredientes (requiere permisos específicos)
+    createIngredient(ing_name: String!, ing_calories: Float!, ing_state: Boolean!): Ingredients! @requirePermissions(permissions: ["gestionar_ingredientes"])
     updateIngredient(ing_id: Int!, ing_name: String!, ing_calories: Float!, ing_state: Boolean!): Ingredients!
 }

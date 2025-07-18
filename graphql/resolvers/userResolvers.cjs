@@ -38,6 +38,11 @@ const userResolvers = {
                 throw new Error('Credenciales inválidas');
             }
 
+            // VERIFICAR ESTADO DEL USUARIO ANTES DE VALIDAR CONTRASEÑA
+            if (!user.estado) {
+                throw new Error('Tu cuenta está inactiva. Contacta al administrador para reactivarla.');
+            }
+
             const isMatch = await user.isValidPassword(contrasena);
             if (!isMatch) {
                 throw new Error('Credenciales inválidas');
@@ -65,7 +70,7 @@ const userResolvers = {
                 if (error.name === 'SequelizeUniqueConstraintError') {
                     throw new Error('El correo o la cédula ya están registrados.');
                 }
-                throw new Error('No se pudo crear el usuario. Por favor, inténtalo de nuevo.');
+                throw new Error('No se pudo crear el usuario. Verifica los datos ingresados.');
             }
         }
     },
