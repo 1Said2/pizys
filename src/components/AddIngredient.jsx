@@ -53,13 +53,12 @@ function AddIngredient({ onIngredientAdded }) {
   return (
     <div style={{
       maxWidth: 400,
-      margin: '40px auto',
       background: '#fff',
       borderRadius: 12,
       boxShadow: '0 2px 8px rgba(0,0,0,0.07)',
       padding: 32
     }}>
-      <h2 style={{ textAlign: 'center', color: '#764ba2', marginBottom: 20 }}>Añadir Ingrediente</h2>
+      <h3 style={{ textAlign: 'center', marginBottom: 24 }}>➕ Agregar Ingrediente</h3>
       <form onSubmit={handleSubmit}>
         <label style={{ display: 'block', marginBottom: 10 }}>
           <span style={{ color: '#4a5568', fontWeight: 600 }}>Nombre</span>

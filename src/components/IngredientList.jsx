@@ -4,6 +4,7 @@ import { PERMISSIONS } from '../constants/permissions';
 import { usePermissions } from '../hooks/usePermissions';
 import AddIngredient from './AddIngredient';
 import EditIngredient from './EditIngredient';
+import Modal from './Modal';
 
 const UPDATE_INGREDIENT = gql`
   mutation UpdateIngredient($ing_id: Int!, $ing_name: String!, $ing_calories: Float!, $ing_state: Boolean!) {
@@ -87,42 +88,30 @@ function IngredientList({ canManage = false }) {
         </div>
       )}
 
-      {showAddForm && canManageIngredients && (
-        <div style={{ marginBottom: '30px' }}>
-          <AddIngredient
-            onIngredientAdded={() => {
-              setShowAddForm(false);
-              refetch();
-              showMessage('Ingrediente agregado exitosamente');
-            }}
-          />
-          <div style={{ textAlign: 'center', marginTop: '15px' }}>
-            <button 
-              onClick={() => setShowAddForm(false)}
-              style={{
-                background: 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)',
-                color: 'white',
-                padding: '10px 20px',
-                fontSize: '14px',
-                fontWeight: '600'
-              }}
-            >
-              ❌ Cancelar Creación
-            </button>
-          </div>
-        </div>
-      )}
-      
-      {editingIngredient && (
-        <EditIngredient
-          ingredient={editingIngredient}
-          onIngredientUpdated={() => {
-            setEditingIngredient(null);
+      {/* Modal para agregar */}
+      <Modal open={showAddForm && canManageIngredients} onClose={() => setShowAddForm(false)}>
+        <AddIngredient
+          onIngredientAdded={() => {
+            setShowAddForm(false);
             refetch();
+            showMessage('Ingrediente agregado exitosamente');
           }}
-          onCancel={() => setEditingIngredient(null)}
         />
-      )}
+      </Modal>
+      
+      {/* Modal para editar */}
+      <Modal open={!!editingIngredient} onClose={() => setEditingIngredient(null)}>
+        {editingIngredient && (
+          <EditIngredient
+            ingredient={editingIngredient}
+            onIngredientUpdated={() => {
+              setEditingIngredient(null);
+              refetch();
+            }}
+            onCancel={() => setEditingIngredient(null)}
+          />
+        )}
+      </Modal>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <h3>🥗 Gestión de Ingredientes</h3>
         {canManageIngredients && !showAddForm && (

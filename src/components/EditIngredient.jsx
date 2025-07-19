@@ -60,8 +60,8 @@ function EditIngredient({ ingredient, onIngredientUpdated, onCancel }) {
   };
 
   return (
-    <div style={{ background: '#f9fafb', padding: 24, borderRadius: 12, marginBottom: 20, boxShadow: '0 2px 8px #0001' }}>
-      <h3 style={{ marginBottom: 16 }}>✏️ Editar Ingrediente</h3>
+    <div style={{ maxWidth: 400, background: '#fff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.07)', padding: 32 }}>
+      <h3 style={{ textAlign: 'center', marginBottom: 24 }}>✏️ Editar Ingrediente</h3>
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: 14 }}>
           <label>Nombre:</label>
