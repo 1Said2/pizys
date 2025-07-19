@@ -1,9 +1,21 @@
 import React, { useState } from 'react';
-import { gql, useQuery } from '@apollo/client';
+import { gql, useQuery, useMutation } from '@apollo/client';
 import { PERMISSIONS } from '../constants/permissions';
 import { usePermissions } from '../hooks/usePermissions';
 import AddIngredient from './AddIngredient';
 import EditIngredient from './EditIngredient';
+
+const UPDATE_INGREDIENT = gql`
+  mutation UpdateIngredient($ing_id: Int!, $ing_name: String!, $ing_calories: Float!, $ing_state: Boolean!) {
+    updateIngredient(ing_id: $ing_id, ing_name: $ing_name, ing_calories: $ing_calories, ing_state: $ing_state) {
+      ing_id
+      ing_name
+      ing_calories
+      ing_state
+    }
+  }
+`;
+
 
 const GET_INGREDIENTS = gql`
   query GetIngredients {
@@ -17,6 +29,8 @@ const GET_INGREDIENTS = gql`
 `;
 
 function IngredientList({ canManage = false }) {
+  const [updateIngredient] = useMutation(UPDATE_INGREDIENT);
+
   const [showAddForm, setShowAddForm] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [editingIngredient, setEditingIngredient] = useState(null);
@@ -28,6 +42,26 @@ function IngredientList({ canManage = false }) {
   const showMessage = (message, type = 'success') => {
     setStatusMessage({ text: message, type });
     setTimeout(() => setStatusMessage(''), 3000);
+  };
+
+  // Cambiar estado de ingrediente (activar/desactivar)
+  const handleToggleState = async (ingredient) => {
+    try {
+      await updateIngredient({
+        variables: {
+          ing_id: Number(ingredient.ing_id),
+          ing_name: ingredient.ing_name,
+          ing_calories: ingredient.ing_calories,
+          ing_state: !ingredient.ing_state
+        }
+      });
+      refetch();
+      showMessage(
+        `Ingrediente ${!ingredient.ing_state ? 'activado' : 'desactivado'} correctamente`
+      );
+    } catch (err) {
+      showMessage('Error al cambiar el estado: ' + err.message, 'error');
+    }
   };
 
   if (loading) return <p>Cargando ingredientes...</p>;
@@ -271,7 +305,7 @@ function IngredientList({ canManage = false }) {
                         fontSize: 12,
                         transition: 'all 0.2s ease'
                       }}
-                      onClick={() => showMessage('Función de cambiar estado próximamente', 'info')}
+                      onClick={() => handleToggleState(ingredient)}
                       onMouseEnter={e => {
                         e.currentTarget.style.transform = 'scale(1.05)';
                       }}
