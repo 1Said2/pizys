@@ -247,6 +247,12 @@ function UserManagement({ canManageUsers, canManageRoles }) {
       return;
     }
     
+    // NUEVO: Verificar que el usuario esté activo
+    if (!user.estado) {
+      showMessage('No se puede editar un usuario desactivado. Actívalo primero.', 'error');
+      return;
+    }
+    
     setEditingUser(user.cedula);
     setEditForm({ nombre: user.nombre, correo: user.correo });
   };
@@ -275,6 +281,13 @@ function UserManagement({ canManageUsers, canManageRoles }) {
       return;
     }
     
+    // NUEVO: Verificar que el usuario esté activo
+    const user = combinedData.users.find(u => u.cedula === userCedula);
+    if (!user?.estado) {
+      showMessage('No se pueden asignar roles a un usuario desactivado. Actívalo primero.', 'error');
+      return;
+    }
+    
     if (!selectedRole) return;
     
     try {
@@ -295,6 +308,13 @@ function UserManagement({ canManageUsers, canManageRoles }) {
       return;
     }
     
+    // NUEVO: Verificar que el usuario esté activo
+    const user = combinedData.users.find(u => u.cedula === userCedula);
+    if (!user?.estado) {
+      showMessage('No se pueden remover roles de un usuario desactivado. Actívalo primero.', 'error');
+      return;
+    }
+    
     try {
       await removeRole({
         variables: { userCedula, roleId }
@@ -306,46 +326,16 @@ function UserManagement({ canManageUsers, canManageRoles }) {
     }
   };
 
-  const handleAssignFunctionToRole = async (roleId) => {
-    if (!canManageRolesPermission) {
-      showMessage('No tienes permisos para gestionar roles', 'error');
-      return;
-    }
-    
-    if (!selectedFunction) return;
-    
-    try {
-      await assignFunctionToRole({
-        variables: { roleId, functionId: selectedFunction }
-      });
-      refetchAll();
-      setSelectedFunction('');
-      showMessage('Función asignada al rol exitosamente');
-    } catch (err) {
-      showMessage(`Error: ${err.message}`, 'error');
-    }
-  };
-
-  const handleRemoveFunctionFromRole = async (roleId, functionId) => {
-    if (!canManageRolesPermission) {
-      showMessage('No tienes permisos para gestionar roles', 'error');
-      return;
-    }
-    
-    try {
-      await removeFunctionFromRole({
-        variables: { roleId, functionId }
-      });
-      refetchAll();
-      showMessage('Función removida del rol exitosamente');
-    } catch (err) {
-      showMessage(`Error: ${err.message}`, 'error');
-    }
-  };
-
   const handleChangePassword = async (cedula) => {
     if (!canManageUsersPermission) {
       showMessage('No tienes permisos para cambiar contraseñas', 'error');
+      return;
+    }
+    
+    // NUEVO: Verificar que el usuario esté activo
+    const user = combinedData.users.find(u => u.cedula === cedula);
+    if (!user?.estado) {
+      showMessage('No se puede cambiar la contraseña de un usuario desactivado. Actívalo primero.', 'error');
       return;
     }
     
@@ -628,31 +618,41 @@ function UserManagement({ canManageUsers, canManageRoles }) {
                             {user.estado ? '✅ Activo' : '❌ Inactivo'}
                           </span>
                         </p>
-                        
-                        {/* Gestión de Roles */}
+
+                        {/* Roles del usuario */}
                         <div style={{ marginTop: '15px' }}>
                           <strong>🎭 Roles asignados:</strong>
-                          {user.roles?.length > 0 ? (
-                            <div style={{ marginTop: '10px' }}>
+                          {user.roles && user.roles.length > 0 ? (
+                            <div style={{ 
+                              display: 'flex', 
+                              flexWrap: 'wrap', 
+                              gap: '8px',
+                              marginTop: '10px'
+                            }}>
                               {user.roles.map(role => (
-                                <div key={role.id} style={{ 
-                                  display: 'flex', 
-                                  justifyContent: 'space-between', 
-                                  alignItems: 'center',
-                                  background: '#f0f9ff',
-                                  padding: '8px 12px',
-                                  margin: '5px 0',
+                                <div key={role.id} style={{
+                                  background: '#e0f2fe',
+                                  padding: '6px 12px',
                                   borderRadius: '8px',
+                                  fontSize: '12px',
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  gap: '8px',
                                   border: '1px solid #e0f2fe'
                                 }}>
                                   <span><strong>{role.nombre}</strong> - {role.descripcion}</span>
                                   <button 
                                     onClick={() => handleRemoveRole(user.cedula, role.id)}
+                                    disabled={!user.estado}
                                     style={{ 
-                                      background: 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)',
+                                      background: !user.estado ? '#9ca3af' : 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)',
                                       padding: '4px 8px',
-                                      fontSize: '12px'
+                                      fontSize: '12px',
+                                      cursor: !user.estado ? 'not-allowed' : 'pointer',
+                                      opacity: !user.estado ? 0.6 : 1
                                     }}
+                                    title={!user.estado ? 'No se puede remover roles de usuario desactivado' : 'Remover rol'}
                                   >
                                     ❌ Remover
                                   </button>
@@ -663,8 +663,8 @@ function UserManagement({ canManageUsers, canManageRoles }) {
                             <p style={{ color: '#6b7280', fontStyle: 'italic' }}>Sin roles asignados</p>
                           )}
 
-                          {/* Asignar nuevo rol */}
-                          {availableRoles.length > 0 && (
+                          {/* Asignar nuevo rol - Solo si usuario está activo */}
+                          {availableRoles.length > 0 && user.estado && (
                             <div style={{ marginTop: '15px' }}>
                               <strong>➕ Asignar nuevo rol:</strong>
                               <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
@@ -692,26 +692,66 @@ function UserManagement({ canManageUsers, canManageRoles }) {
                               </div>
                             </div>
                           )}
+                          
+                          {/* Mensaje si usuario desactivado */}
+                          {(!user.estado && availableRoles.length > 0) && (
+                            <div style={{ 
+                              marginTop: '10px',
+                              padding: '8px 12px',
+                              background: 'rgba(239, 68, 68, 0.1)',
+                              border: '1px solid rgba(239, 68, 68, 0.2)',
+                              borderRadius: '6px'
+                            }}>
+                              <p style={{ 
+                                color: '#dc2626', 
+                                fontSize: '12px', 
+                                margin: 0,
+                                fontStyle: 'italic'
+                              }}>
+                                ⚠️ Active el usuario para gestionar roles
+                              </p>
+                            </div>
+                          )}
                         </div>
                       </div>
                     )}
                   </div>
                   
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginLeft: '20px' }}>
-                    <button onClick={() => handleEditUser(user)}>
-                      ✏️ Editar
-                    </button>
-                    
-                    {/* NUEVO: Botón para cambiar contraseña */}
                     <button 
-                      onClick={() => setChangingPassword(user.cedula)}
+                      onClick={() => handleEditUser(user)}
+                      disabled={!user.estado}
                       style={{
-                        background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+                        background: user.estado ? 
+                          'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' : 
+                          'linear-gradient(135deg, #9ca3af 0%, #6b7280 100%)',
                         color: 'white',
                         padding: '8px 16px',
                         fontSize: '12px',
-                        fontWeight: '600'
+                        fontWeight: '600',
+                        cursor: user.estado ? 'pointer' : 'not-allowed',
+                        opacity: user.estado ? 1 : 0.6
                       }}
+                      title={!user.estado ? 'No se puede editar usuario desactivado' : 'Editar usuario'}
+                    >
+                      ✏️ Editar
+                    </button>
+                    
+                    <button 
+                      onClick={() => setChangingPassword(user.cedula)}
+                      disabled={!user.estado}
+                      style={{
+                        background: user.estado ? 
+                          'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 
+                          'linear-gradient(135deg, #9ca3af 0%, #6b7280 100%)',
+                        color: 'white',
+                        padding: '8px 16px',
+                        fontSize: '12px',
+                        fontWeight: '600',
+                        cursor: user.estado ? 'pointer' : 'not-allowed',
+                        opacity: user.estado ? 1 : 0.6
+                      }}
+                      title={!user.estado ? 'No se puede cambiar contraseña de usuario desactivado' : 'Cambiar contraseña'}
                     >
                       🔑 Cambiar Contraseña
                     </button>
@@ -721,7 +761,11 @@ function UserManagement({ canManageUsers, canManageRoles }) {
                       style={{ 
                         background: user.estado ? 
                           'linear-gradient(135deg, #dc3545 0%, #c82333 100%)' : 
-                          'linear-gradient(135deg, #28a745 0%, #20c997 100%)'
+                          'linear-gradient(135deg, #28a745 0%, #20c997 100%)',
+                        color: 'white',
+                        padding: '8px 16px',
+                        fontSize: '12px',
+                        fontWeight: '600'
                       }}
                     >
                       {user.estado ? '🚫 Desactivar' : '✅ Activar'}
@@ -729,8 +773,8 @@ function UserManagement({ canManageUsers, canManageRoles }) {
                   </div>
                 </div>
 
-                {/* Modal para cambiar contraseña */}
-                {changingPassword === user.cedula && (
+                {/* Modal para cambiar contraseña - Solo si usuario activo */}
+                {changingPassword === user.cedula && user.estado && (
                   <div style={{
                     position: 'fixed',
                     top: 0,
