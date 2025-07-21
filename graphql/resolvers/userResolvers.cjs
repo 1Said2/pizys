@@ -1,6 +1,5 @@
-// PIZYS/graphql/resolvers/userResolvers.cjs
 const jwt = require('jsonwebtoken');
-const { User, Role, Function } = require('../../models/index.cjs'); // Especifica el archivo index.cjs
+const { User, Role, Function } = require('../../models/index.cjs');
 const { getUserPermissions } = require('../../middleware/permissions.cjs');
 
 const userResolvers = {
@@ -37,8 +36,6 @@ const userResolvers = {
             if (!user) {
                 throw new Error('Credenciales inválidas');
             }
-
-            // VERIFICAR ESTADO DEL USUARIO ANTES DE VALIDAR CONTRASEÑA
             if (!user.estado) {
                 throw new Error('Tu cuenta está inactiva. Contacta al administrador para reactivarla.');
             }

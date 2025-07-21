@@ -12,11 +12,14 @@ const combinedResolvers = {
     Mutation: {
         ...userResolvers.Mutation,
         ...rbacResolvers.Mutation,
+        ...pizzaResolvers.Mutation,
         ...ingredientResolvers.Mutation,
     },
     User: {
         ...userResolvers.User,
-    }
+    },
+    Pizza: pizzaResolvers.Pizza,
+    Ingredients: pizzaResolvers.Ingredients
 };
 
 module.exports = combinedResolvers;
