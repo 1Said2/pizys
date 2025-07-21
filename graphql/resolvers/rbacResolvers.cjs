@@ -3,7 +3,6 @@ const { getUserPermissions } = require('../../middleware/permissions.cjs');
 
 const rbacResolvers = {
     Query: {
-        // Las directivas se encargan de la validación de permisos
         users: async () => {
             return await User.findAll({
                 include: [{
@@ -46,7 +45,6 @@ const rbacResolvers = {
     },
     
     Mutation: {
-        // Las directivas se encargan de la validación de permisos
         createUser: async (parent, { input }) => {
             try {
                 const existingUser = await User.findOne({ 

@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { gql, useQuery, useMutation } from '@apollo/client';
 import { PERMISSIONS } from '../constants/permissions';
 import { usePermissions } from '../hooks/usePermissions';
+import AddPizza from './AddPizza';
+import EditPizza from './EditPizza';
+import Modal from './Modal';
 
 const GET_PIZZAS = gql`
   query GetPizzas {
@@ -12,33 +15,42 @@ const GET_PIZZAS = gql`
       piz_state
       piz_calories
       ingredients {
-        piz_ing_quantity
         ing_id
         ing_name
         ing_calories
         ing_state
+        piz_ing_quantity
       }
     }
   }
 `;
 
 const UPDATE_PIZZA_STATUS = gql`
-  mutation UpdatePizzaStatus($id: Int!, $input: inputPizza!) {
+  mutation UpdatePizza($id: Int!, $input: UpdatePizzaInput!) {
     updatePizza(id: $id, input: $input) {
       piz_id
       piz_name
       piz_origin
       piz_state
+      piz_calories
+      ingredients {
+        ing_id
+        ing_name
+        ing_calories
+        ing_state
+        piz_ing_quantity
+      }
     }
   }
 `;
 
 function PizzaList({ canManage = false }) {
   const { loading, error, data, refetch } = useQuery(GET_PIZZAS);
-  const [updatePizzaStatus] = useMutation(UPDATE_PIZZA_STATUS);
+  const [updatePizza] = useMutation(UPDATE_PIZZA_STATUS);
   const { hasPermission } = usePermissions();
+  
+  const [showAddForm, setShowAddForm] = useState(false);
   const [editingPizza, setEditingPizza] = useState(null);
-  const [editForm, setEditForm] = useState({ piz_name: '', piz_origin: '', piz_state: true });
   const [statusMessage, setStatusMessage] = useState('');
 
   const canManagePizzas = hasPermission(PERMISSIONS.GESTIONAR_PIZZAS);
@@ -55,12 +67,10 @@ function PizzaList({ canManage = false }) {
     }
 
     try {
-      await updatePizzaStatus({
+      await updatePizza({
         variables: {
           id: pizza.piz_id,
           input: {
-            piz_name: pizza.piz_name,
-            piz_origin: pizza.piz_origin,
             piz_state: !pizza.piz_state
           }
         }
@@ -78,35 +88,7 @@ function PizzaList({ canManage = false }) {
       showMessage('No tienes permisos para editar pizzas', 'error');
       return;
     }
-
-    setEditingPizza(pizza.piz_id);
-    setEditForm({
-      piz_name: pizza.piz_name,
-      piz_origin: pizza.piz_origin,
-      piz_state: pizza.piz_state
-    });
-  };
-
-  const handleSaveEdit = async (pizzaId) => {
-    if (!canManagePizzas) {
-      showMessage('No tienes permisos para editar pizzas', 'error');
-      return;
-    }
-
-    try {
-      await updatePizzaStatus({
-        variables: {
-          id: pizzaId,
-          input: editForm
-        }
-      });
-      setEditingPizza(null);
-      refetch();
-      showMessage('Pizza actualizada exitosamente');
-    } catch (err) {
-      console.error('Error al actualizar pizza:', err);
-      showMessage('Error al actualizar la pizza', 'error');
-    }
+    setEditingPizza(pizza);
   };
 
   if (loading) return <p>Cargando pizzas...</p>;
@@ -132,6 +114,32 @@ function PizzaList({ canManage = false }) {
         </div>
       )}
 
+      {/* Modal para agregar pizza */}
+      <Modal open={showAddForm && canManagePizzas} onClose={() => setShowAddForm(false)}>
+        <AddPizza
+          onPizzaAdded={() => {
+            setShowAddForm(false);
+            refetch();
+            showMessage('Pizza agregada exitosamente');
+          }}
+        />
+      </Modal>
+
+      {/* Modal para editar pizza */}
+      <Modal open={!!editingPizza} onClose={() => setEditingPizza(null)}>
+        {editingPizza && (
+          <EditPizza
+            pizza={editingPizza}
+            onPizzaUpdated={() => {
+              setEditingPizza(null);
+              refetch();
+              showMessage('Pizza actualizada exitosamente');
+            }}
+            onCancel={() => setEditingPizza(null)}
+          />
+        )}
+      </Modal>
+
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <h3>🍕 Gestión de Pizzas</h3>
         {canManagePizzas && (
@@ -143,7 +151,7 @@ function PizzaList({ canManage = false }) {
               fontSize: '14px',
               fontWeight: '600'
             }}
-            onClick={() => showMessage('Función para crear nueva pizza próximamente', 'info')}
+            onClick={() => setShowAddForm(true)}
           >
             ➕ Agregar Pizza
           </button>
@@ -195,121 +203,92 @@ function PizzaList({ canManage = false }) {
             <div key={pizza.piz_id} className={`item-card ${pizza.piz_state ? 'active' : 'inactive'}`}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ flex: 1 }}>
-                  {editingPizza === pizza.piz_id ? (
-                    <div>
-                      <input
-                        type="text"
-                        value={editForm.piz_name}
-                        onChange={(e) => setEditForm({...editForm, piz_name: e.target.value})}
-                        style={{ width: '100%', marginBottom: '10px', padding: '8px', borderRadius: '6px', border: '2px solid #e2e8f0' }}
-                        placeholder="Nombre de la pizza"
-                      />
-                      <input
-                        type="text"
-                        value={editForm.piz_origin}
-                        onChange={(e) => setEditForm({...editForm, piz_origin: e.target.value})}
-                        style={{ width: '100%', marginBottom: '10px', padding: '8px', borderRadius: '6px', border: '2px solid #e2e8f0' }}
-                        placeholder="Origen de la pizza"
-                      />
-                      <div style={{ display: 'flex', gap: '10px' }}>
-                        <button 
-                          onClick={() => handleSaveEdit(pizza.piz_id)}
-                          style={{
-                            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                            color: 'white',
-                            padding: '8px 16px',
-                            fontSize: '12px'
-                          }}
-                        >
-                          💾 Guardar
-                        </button>
-                        <button 
-                          onClick={() => setEditingPizza(null)}
-                          style={{
-                            background: 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)',
-                            color: 'white',
-                            padding: '8px 16px',
-                            fontSize: '12px'
-                          }}
-                        >
-                          ❌ Cancelar
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <h4>🍕 {pizza.piz_name}</h4>
-                      <p style={{ 
-                        color: '#6b7280', 
-                        marginBottom: '10px',
-                        lineHeight: '1.5'
-                      }}>
-                        <strong>Origen:</strong> {pizza.piz_origin}
-                      </p>
-                      
+                  <h4>🍕 {pizza.piz_name}</h4>
+                  <p style={{ 
+                    color: '#6b7280', 
+                    marginBottom: '10px',
+                    lineHeight: '1.5'
+                  }}>
+                    <strong>Origen:</strong> {pizza.piz_origin}
+                  </p>
+                  
+                  <div style={{ 
+                    display: 'flex', 
+                    justifyContent: 'space-between', 
+                    alignItems: 'center',
+                    marginBottom: '10px'
+                  }}>
+                    <span style={{ 
+                      color: '#10b981',
+                      fontWeight: 'bold',
+                      fontSize: '1.2rem'
+                    }}>
+                      {Math.round(pizza.piz_calories || 0)} kcal
+                    </span>
+                    
+                    <span style={{ 
+                      color: pizza.piz_state ? '#10b981' : '#ef4444',
+                      fontWeight: 'bold',
+                      padding: '4px 12px',
+                      borderRadius: '20px',
+                      fontSize: '12px',
+                      backgroundColor: pizza.piz_state ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'
+                    }}>
+                      {pizza.piz_state ? '✅ Disponible' : '❌ No disponible'}
+                    </span>
+                  </div>
+                  
+                  <div style={{ marginTop: '15px' }}>
+                    <strong style={{ color: '#4a5568' }}>🥬 Ingredientes y Cantidades:</strong>
+                    {pizza.ingredients && pizza.ingredients.length > 0 ? (
                       <div style={{ 
-                        display: 'flex', 
-                        justifyContent: 'space-between', 
-                        alignItems: 'center',
-                        marginBottom: '10px'
+                        marginTop: '10px',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '8px'
                       }}>
-                        <span style={{ 
-                          color: '#10b981',
-                          fontWeight: 'bold',
-                          fontSize: '1.2rem'
-                        }}>
-                          {pizza.piz_calories || 0} kcal
-                        </span>
-                        
-                        <span style={{ 
-                          color: pizza.piz_state ? '#10b981' : '#ef4444',
-                          fontWeight: 'bold',
-                          padding: '4px 12px',
-                          borderRadius: '20px',
-                          fontSize: '12px',
-                          backgroundColor: pizza.piz_state ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'
-                        }}>
-                          {pizza.piz_state ? '✅ Disponible' : '❌ No disponible'}
-                        </span>
-                      </div>
-                      
-                      <div style={{ marginTop: '15px' }}>
-                        <strong style={{ color: '#4a5568' }}>🥬 Ingredientes:</strong>
-                        {pizza.ingredients && pizza.ingredients.length > 0 ? (
-                          <div style={{ 
-                            marginTop: '10px',
+                        {pizza.ingredients.map(ing => (
+                          <div key={ing.ing_id} style={{
+                            background: ing.ing_state ? '#e6fffa' : '#fed7d7',
+                            padding: '8px 12px',
+                            borderRadius: '12px',
+                            fontSize: '13px',
+                            color: ing.ing_state ? '#234e52' : '#9b2c2c',
+                            border: ing.ing_state ? '1px solid #81e6d9' : '1px solid #feb2b2',
+                            fontWeight: '500',
                             display: 'flex',
-                            flexWrap: 'wrap',
-                            gap: '8px'
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            minWidth: '100px'
                           }}>
-                            {pizza.ingredients.map(ing => (
-                              <div key={ing.ing_id} style={{
-                                background: ing.ing_state ? '#e6fffa' : '#fed7d7',
-                                padding: '6px 10px',
-                                borderRadius: '12px',
-                                fontSize: '12px',
-                                color: ing.ing_state ? '#234e52' : '#9b2c2c',
-                                border: ing.ing_state ? '1px solid #81e6d9' : '1px solid #feb2b2',
-                                fontWeight: '500'
-                              }}>
-                                {ing.ing_name} ({ing.piz_ing_quantity}g)
-                                <span style={{ marginLeft: '4px', opacity: 0.8 }}>
-                                  • {ing.ing_calories} kcal
-                                </span>
-                              </div>
-                            ))}
+                            <strong>{ing.ing_name}</strong>
+                            <div style={{ 
+                              fontSize: '16px', 
+                              fontWeight: 'bold',
+                              color: ing.ing_state ? '#059669' : '#dc2626',
+                              marginTop: '4px'
+                            }}>
+                              {ing.piz_ing_quantity || 0}g
+                            </div>
+                            <div style={{ 
+                              fontSize: '10px', 
+                              opacity: 0.8,
+                              marginTop: '2px'
+                            }}>
+                              {Math.round((ing.piz_ing_quantity || 0) * (ing.ing_calories || 0) / 100)} kcal
+                            </div>
                           </div>
-                        ) : (
-                          <p style={{ color: '#6b7280', fontStyle: 'italic', marginTop: '10px' }}>
-                            Sin ingredientes especificados
-                          </p>
-                        )}
+                        ))}
                       </div>
-                    </>
-                  )}
+                    ) : (
+                      <p style={{ color: '#6b7280', fontStyle: 'italic', marginTop: '10px' }}>
+                        Sin ingredientes especificados
+                      </p>
+                    )}
+                  </div>
                 </div>
                 
-                {canManagePizzas && editingPizza !== pizza.piz_id && (
+                {canManagePizzas && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginLeft: '20px' }}>
                     <button
                       style={{
