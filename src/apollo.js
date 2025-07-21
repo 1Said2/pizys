@@ -2,11 +2,11 @@ import { ApolloClient, InMemoryCache, createHttpLink } from '@apollo/client';
 import { setContext } from '@apollo/client/link/context';
 
 const httpLink = createHttpLink({
-  uri: 'http://localhost:4000/graphql', // URL de tu backend GraphQL
+  uri: 'http://localhost:4000/graphql', // URL del backend GraphQL
 });
 
 const authLink = setContext((_, { headers }) => {
-  // Obtén el token de localStorage
+  // Obtiene el token de localStorage
   const token = localStorage.getItem('token');
   // Retorna los headers a la operación (o a la siguiente en la cadena)
   return {

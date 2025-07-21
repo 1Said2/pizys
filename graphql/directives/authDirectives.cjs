@@ -1,5 +1,5 @@
 const { mapSchema, getDirective, MapperKind } = require('@graphql-tools/utils');
-const { defaultFieldResolver } = require('graphql');  // ✅ AGREGAR ESTA IMPORTACIÓN
+const { defaultFieldResolver } = require('graphql');  
 const { getUserPermissions } = require('../../middleware/permissions.cjs');
 
 // Directiva para requerir autenticación
