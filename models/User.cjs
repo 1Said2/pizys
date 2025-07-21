@@ -1,5 +1,5 @@
 const { DataTypes } = require('sequelize');
-const db = require('../config/database.cjs'); // CAMBIO: Añade .cjs
+const db = require('../config/database.cjs'); 
 const bcrypt = require('bcryptjs');
 
 const User = db.define('Usuario', {
