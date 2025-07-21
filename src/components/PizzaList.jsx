@@ -88,6 +88,13 @@ function PizzaList({ canManage = false }) {
       showMessage('No tienes permisos para editar pizzas', 'error');
       return;
     }
+    
+    // NUEVO: Verificar que la pizza esté activa
+    if (!pizza.piz_state) {
+      showMessage('No se puede editar una pizza desactivada. Actívala primero.', 'error');
+      return;
+    }
+    
     setEditingPizza(pizza);
   };
 
@@ -292,13 +299,19 @@ function PizzaList({ canManage = false }) {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginLeft: '20px' }}>
                     <button
                       style={{
-                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        background: pizza.piz_state ? 
+                          'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' : 
+                          'linear-gradient(135deg, #9ca3af 0%, #6b7280 100%)',
                         color: 'white',
                         padding: '8px 16px',
                         fontSize: '12px',
-                        fontWeight: '600'
+                        fontWeight: '600',
+                        cursor: pizza.piz_state ? 'pointer' : 'not-allowed',
+                        opacity: pizza.piz_state ? 1 : 0.6
                       }}
                       onClick={() => handleEdit(pizza)}
+                      disabled={!pizza.piz_state}
+                      title={!pizza.piz_state ? 'No se puede editar una pizza desactivada' : 'Editar pizza'}
                     >
                       ✏️ Editar
                     </button>

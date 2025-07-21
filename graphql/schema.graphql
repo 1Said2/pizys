@@ -1,3 +1,4 @@
+# Directivas de autorización
 directive @requireAuth on FIELD_DEFINITION
 directive @requirePermissions(permissions: [String!]!) on FIELD_DEFINITION
 directive @requireOwner(field: String = "cedula") on FIELD_DEFINITION
@@ -85,22 +86,33 @@ input UpdatePizzaInput {
 }
 
 type Query {
+    # Acceso libre
     me: User @requireAuth
+    
+    # Gestión de usuarios (requiere permisos específicos)
     users: [User!]! @requirePermissions(permissions: ["gestionar_usuarios"])
     rolesForAssignment: [Role!]! @requirePermissions(permissions: ["gestionar_usuarios"])
     userPermissions: [String!]! @requireAuth
     
+    # Gestión de roles (requiere permisos específicos)
     roles: [Role!]! @requirePermissions(permissions: ["gestionar_roles"])
     functions: [Function!]! @requirePermissions(permissions: ["gestionar_roles"])
     
+    # Gestión de pizzas (requiere permisos específicos)
     pizzas(id: Int): [Pizza] @requirePermissions(permissions: ["gestionar_pizzas"])
     
-    ingredients(id: Int): [Ingredients] @requirePermissions(permissions: ["gestionar_ingredientes"])
+    # Gestión de ingredientes - CAMBIADO: ahora permite tanto gestionar_ingredientes como gestionar_pizzas
+    ingredients(id: Int): [Ingredients] @requirePermissions(permissions: ["gestionar_ingredientes", "gestionar_pizzas"])
+    
+    # NUEVO: Query específica para ingredientes activos que pueden usar chefs de pizzas
+    activeIngredients: [Ingredients] @requirePermissions(permissions: ["gestionar_pizzas", "gestionar_ingredientes"])
 }
 
 type Mutation {
+    # Acceso libre
     login(correo: String!, contrasena: String!): String!
     
+    # Gestión de usuarios (requiere permisos específicos)
     createUser(input: UserInput!): User! @requirePermissions(permissions: ["gestionar_usuarios"])
     assignRoleToUser(userCedula: String!, roleId: ID!): User! @requirePermissions(permissions: ["gestionar_usuarios"])
     removeRoleFromUser(userCedula: String!, roleId: ID!): User! @requirePermissions(permissions: ["gestionar_usuarios"])
@@ -108,12 +120,15 @@ type Mutation {
     updateUserInfo(cedula: String!, input: UserUpdateInput!): User! @requirePermissions(permissions: ["gestionar_usuarios"])
     changeUserPassword(input: ChangePasswordInput!): User! @requirePermissions(permissions: ["gestionar_usuarios"])
     
+    # Gestión de roles (requiere permisos específicos)
     assignFunctionToRole(roleId: ID!, functionId: ID!): Role! @requirePermissions(permissions: ["gestionar_roles"])
     removeFunctionFromRole(roleId: ID!, functionId: ID!): Role! @requirePermissions(permissions: ["gestionar_roles"])
     
+    # Gestión de pizzas (requiere permisos específicos) - SIN DELETE
     createPizza(input: CreatePizzaInput!): Pizza! @requirePermissions(permissions: ["gestionar_pizzas"])
     updatePizza(id: Int!, input: UpdatePizzaInput!): Pizza! @requirePermissions(permissions: ["gestionar_pizzas"])
     
+    # Gestión de ingredientes (requiere permisos específicos)
     createIngredient(ing_name: String!, ing_calories: Float!, ing_state: Boolean!): Ingredients! @requirePermissions(permissions: ["gestionar_ingredientes"])
     updateIngredient(ing_id: Int!, ing_name: String!, ing_calories: Float!, ing_state: Boolean!): Ingredients! @requirePermissions(permissions: ["gestionar_ingredientes"])
 }
