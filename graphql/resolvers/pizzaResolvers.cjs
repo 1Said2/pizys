@@ -36,6 +36,13 @@ const pizzaResolvers = {
             } else {
                 return await Ingredients.findAll({ where: { ing_id: id } });
             }
+        },
+        
+        // NUEVO: Query específica para ingredientes activos
+        async activeIngredients(root, args) {
+            return await Ingredients.findAll({
+                where: { ing_state: true }
+            });
         }
     },
     
@@ -165,8 +172,7 @@ const pizzaResolvers = {
         piz_calories: (parent) => {
             if (!parent.ingredients || parent.ingredients.length === 0) return 0;
             return parent.ingredients.reduce((total, ing) => {
-                // Buscar la cantidad en la tabla intermedia
-                const qty = ing.pizza_ingredient?.piz_ing_quantity || 0;
+                const qty = ing.pizza_ingredient?.piz_ing_quantity || ing.piz_ing_quantity || 0;
                 const cal = ing.ing_calories || 0;
                 return total + (qty * cal / 100); // Asumiendo que las calorías son por 100g
             }, 0);

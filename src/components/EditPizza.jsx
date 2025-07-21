@@ -20,9 +20,10 @@ const UPDATE_PIZZA = gql`
   }
 `;
 
+// CAMBIADO: Usar activeIngredients en lugar de ingredients
 const GET_ACTIVE_INGREDIENTS = gql`
   query GetActiveIngredients {
-    ingredients {
+    activeIngredients {
       ing_id
       ing_name
       ing_calories
@@ -114,8 +115,8 @@ function EditPizza({ pizza, onPizzaUpdated, onCancel }) {
     }
   };
 
-  // Filtrar solo ingredientes activos
-  const availableIngredients = ingredientsData?.ingredients?.filter(ing => ing.ing_state) || [];
+  // CAMBIADO: Usar activeIngredients directamente ya que siempre son activos
+  const availableIngredients = ingredientsData?.activeIngredients || [];
 
   return (
     <div style={{ 
@@ -277,6 +278,9 @@ function EditPizza({ pizza, onPizzaUpdated, onCancel }) {
             }}>
               <p style={{ color: '#dc2626', margin: 0, fontWeight: '600' }}>
                 ⚠️ No hay ingredientes activos disponibles
+              </p>
+              <p style={{ color: '#dc2626', margin: '5px 0 0 0', fontSize: '14px' }}>
+                Contacta al administrador de ingredientes para activar ingredientes
               </p>
             </div>
           )}

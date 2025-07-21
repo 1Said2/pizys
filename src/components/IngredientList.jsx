@@ -17,7 +17,6 @@ const UPDATE_INGREDIENT = gql`
   }
 `;
 
-
 const GET_INGREDIENTS = gql`
   query GetIngredients {
     ingredients {
@@ -47,6 +46,11 @@ function IngredientList({ canManage = false }) {
 
   // Cambiar estado de ingrediente (activar/desactivar)
   const handleToggleState = async (ingredient) => {
+    if (!canManageIngredients) {
+      showMessage('No tienes permisos para cambiar el estado de ingredientes', 'error');
+      return;
+    }
+
     try {
       await updateIngredient({
         variables: {
@@ -63,6 +67,22 @@ function IngredientList({ canManage = false }) {
     } catch (err) {
       showMessage('Error al cambiar el estado: ' + err.message, 'error');
     }
+  };
+
+  // NUEVO: Función para manejar edición con validación de estado
+  const handleEdit = (ingredient) => {
+    if (!canManageIngredients) {
+      showMessage('No tienes permisos para editar ingredientes', 'error');
+      return;
+    }
+    
+    // Verificar que el ingrediente esté activo
+    if (!ingredient.ing_state) {
+      showMessage('No se puede editar un ingrediente desactivado. Actívalo primero.', 'error');
+      return;
+    }
+    
+    setEditingIngredient(ingredient);
   };
 
   if (loading) return <p>Cargando ingredientes...</p>;
@@ -98,7 +118,7 @@ function IngredientList({ canManage = false }) {
           }}
         />
       </Modal>
-      
+
       {/* Modal para editar */}
       <Modal open={!!editingIngredient} onClose={() => setEditingIngredient(null)}>
         {editingIngredient && (
@@ -107,11 +127,13 @@ function IngredientList({ canManage = false }) {
             onIngredientUpdated={() => {
               setEditingIngredient(null);
               refetch();
+              showMessage('Ingrediente actualizado exitosamente');
             }}
             onCancel={() => setEditingIngredient(null)}
           />
         )}
       </Modal>
+      
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <h3>🥗 Gestión de Ingredientes</h3>
         {canManageIngredients && !showAddForm && (
@@ -170,67 +192,42 @@ function IngredientList({ canManage = false }) {
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
           gap: '20px',
-          marginTop: '20px'
+          padding: '0 10px'
         }}>
           {data.ingredients.map(ingredient => (
-            <div
-              key={ingredient.ing_id}
-              style={{
-                background: '#fff',
-                borderRadius: '15px',
-                boxShadow: '0 4px 15px rgba(0,0,0,0.08)',
-                padding: '24px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-start',
-                position: 'relative',
-                transition: 'all 0.3s ease',
-                border: ingredient.ing_state ? '2px solid rgba(16, 185, 129, 0.2)' : '2px solid rgba(239, 68, 68, 0.2)',
-                cursor: 'pointer'
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.transform = 'translateY(-4px)';
-                e.currentTarget.style.boxShadow = '0 8px 25px rgba(0,0,0,0.12)';
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 4px 15px rgba(0,0,0,0.08)';
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'flex-start' }}>
+            <div key={ingredient.ing_id} className={`item-card ${ingredient.ing_state ? 'active' : 'inactive'}`}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ flex: 1 }}>
                   <h4 style={{ 
-                    color: ingredient.ing_state ? '#16a34a' : '#dc2626', 
-                    marginBottom: 12, 
-                    fontSize: '1.2rem',
-                    fontWeight: '700'
+                    color: ingredient.ing_state ? '#1f2937' : '#6b7280',
+                    marginBottom: '10px',
+                    fontSize: '18px'
                   }}>
                     🥗 {ingredient.ing_name}
                   </h4>
                   
-                  <div style={{ marginBottom: 12 }}>
-                    <p style={{ color: '#4a5568', marginBottom: 8, fontSize: '14px' }}>
-                      <strong>📊 Calorías:</strong> 
-                      <span style={{ 
-                        color: '#059669', 
-                        fontWeight: 'bold', 
-                        marginLeft: '8px',
-                        fontSize: '16px'
-                      }}>
-                        {ingredient.ing_calories} kcal
-                      </span>
-                    </p>
-                  </div>
-                  
-                  <div style={{ marginBottom: 16 }}>
-                    <span style={{
-                      display: 'inline-block',
-                      background: ingredient.ing_state ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)',
-                      color: ingredient.ing_state ? '#065f46' : '#991b1b',
-                      fontWeight: 700,
-                      borderRadius: 25,
-                      fontSize: 13,
-                      padding: '6px 16px',
+                  <div style={{ 
+                    display: 'flex', 
+                    justifyContent: 'space-between', 
+                    alignItems: 'center',
+                    marginBottom: '15px'
+                  }}>
+                    <span style={{ 
+                      color: '#059669', 
+                      fontWeight: 'bold', 
+                      marginLeft: '8px',
+                      fontSize: '16px'
+                    }}>
+                      {ingredient.ing_calories} kcal/100g
+                    </span>
+                    
+                    <span style={{ 
+                      color: ingredient.ing_state ? '#10b981' : '#ef4444',
+                      fontWeight: 'bold',
+                      padding: '4px 12px',
+                      borderRadius: '20px',
+                      fontSize: '12px',
+                      backgroundColor: ingredient.ing_state ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
                       border: ingredient.ing_state ? '2px solid rgba(16,185,129,0.3)' : '2px solid rgba(239,68,68,0.3)'
                     }}>
                       {ingredient.ing_state ? '✅ Disponible' : '❌ No Disponible'}
@@ -260,22 +257,31 @@ function IngredientList({ canManage = false }) {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginLeft: '15px' }}>
                     <button
                       style={{
-                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        background: ingredient.ing_state ? 
+                          'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' : 
+                          'linear-gradient(135deg, #9ca3af 0%, #6b7280 100%)',
                         color: 'white',
                         border: 'none',
                         borderRadius: 8,
                         padding: '8px 14px',
                         fontWeight: 600,
-                        cursor: 'pointer',
+                        cursor: ingredient.ing_state ? 'pointer' : 'not-allowed',
                         fontSize: 12,
-                        transition: 'all 0.2s ease'
+                        transition: 'all 0.2s ease',
+                        opacity: ingredient.ing_state ? 1 : 0.6
                       }}
-                      onClick={() => setEditingIngredient(ingredient)}
+                      onClick={() => handleEdit(ingredient)}
+                      disabled={!ingredient.ing_state}
+                      title={!ingredient.ing_state ? 'No se puede editar un ingrediente desactivado' : 'Editar ingrediente'}
                       onMouseEnter={e => {
-                        e.currentTarget.style.transform = 'scale(1.05)';
+                        if (ingredient.ing_state) {
+                          e.currentTarget.style.transform = 'scale(1.05)';
+                        }
                       }}
                       onMouseLeave={e => {
-                        e.currentTarget.style.transform = 'scale(1)';
+                        if (ingredient.ing_state) {
+                          e.currentTarget.style.transform = 'scale(1)';
+                        }
                       }}
                     >
                       ✏️ Editar
