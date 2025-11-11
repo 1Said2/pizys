@@ -8,7 +8,7 @@ const userResolvers = {
             if (!context.user) {
                 throw new Error('No autenticado');
             }
-            
+
             const user = await User.findByPk(context.user.cedula, {
                 include: [{
                     model: Role,
@@ -21,15 +21,15 @@ const userResolvers = {
                     }]
                 }]
             });
-            
+
             if (!user || !user.estado) {
                 throw new Error('Usuario no encontrado o inactivo.');
             }
-            
+
             return user;
         }
     },
-    
+
     Mutation: {
         login: async (parent, { correo, contrasena }) => {
             const user = await User.findOne({ where: { correo } });
@@ -52,7 +52,7 @@ const userResolvers = {
             );
             return token;
         },
-        
+
         createUser: async (parent, { input }) => {
             try {
                 const newUser = await User.create(input);
@@ -71,10 +71,21 @@ const userResolvers = {
             }
         }
     },
-    
+
     User: {
-        permissions: async (parent) => {
-            return await getUserPermissions(parent.cedula);
+        permissions: (parent) => {
+            if (!parent.roles) {
+                return [];
+            }
+            const permissions = new Set();
+            parent.roles.forEach(role => {
+                if (role.funciones) {
+                    role.funciones.forEach(funcion => {
+                        permissions.add(funcion.nombre);
+                    });
+                }
+            });
+            return Array.from(permissions);
         }
     }
 };
