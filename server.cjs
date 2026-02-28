@@ -4,13 +4,14 @@ const express = require('express');
 const cors = require('cors');
 const { ApolloServer } = require('apollo-server-express');
 const { makeExecutableSchema } = require('@graphql-tools/schema');
-const jwt = require('jsonwebtoken');
 const fs = require('fs');
 const path = require('path');
 
 const resolvers = require('./graphql/resolvers/resolvers.cjs'); 
 const db = require('./config/database.cjs');
-const { User, Role, Function } = require('./models/index.cjs');
+
+// Importar middleware de contexto
+const authContext = require('./middleware/authContext.cjs');
 
 // Importar directivas de autorización
 const {
@@ -55,22 +56,7 @@ async function startApolloServer() {
 
     const server = new ApolloServer({
         schema,
-        context: async ({ req }) => {
-            const token = req.headers.authorization || '';
-            if (token) {
-                try {
-                    const tokenValue = token.split(' ')[1];
-                    const userPayload = jwt.verify(tokenValue, process.env.JWT_SECRET);
-                    const user = await User.findByPk(userPayload.cedula);
-                    if (user && user.estado) {
-                        return { user };
-                    }
-                } catch (error) {
-                    console.error('Error al verificar JWT:', error.message);
-                }
-            }
-            return { user: null };
-        },
+        context: authContext,
         // Configuración adicional para development
         introspection: process.env.NODE_ENV !== 'production',
         playground: process.env.NODE_ENV !== 'production',
