@@ -1,30 +1,15 @@
 // PIZYS/src/components/Dashboard.jsx
 import React, { useState } from 'react';
-import { gql, useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client';
+import { GET_CURRENT_USER_FULL } from '../graphql/queries';
 import PizzaList from './PizzaList';
 import UserManagement from './UserManagement';
 import IngredientList from './IngredientList';
 import { PERMISSIONS } from '../constants/permissions';
 
-const GET_CURRENT_USER = gql`
-  query GetCurrentUser {
-    me {
-      cedula
-      nombre
-      correo
-      roles {
-        id
-        nombre
-        descripcion
-      }
-      permissions
-    }
-  }
-`;
-
 function Dashboard({ onLogout }) {
   const [activeTab, setActiveTab] = useState('profile');
-  const { loading, error, data } = useQuery(GET_CURRENT_USER, {
+  const { loading, error, data } = useQuery(GET_CURRENT_USER_FULL, {
     fetchPolicy: 'network-only',
   });
 
