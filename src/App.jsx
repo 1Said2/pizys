@@ -1,27 +1,18 @@
 // PIZYS/src/App.jsx
-import React, { useState, useEffect } from 'react';
-import { gql, useQuery } from '@apollo/client';
+import React, { useState } from 'react';
+import { useQuery } from '@apollo/client';
+import { GET_CURRENT_USER_BASIC } from './graphql/queries';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
 import './App.css';
 
-const GET_CURRENT_USER = gql`
-  query GetCurrentUser {
-    me {
-      cedula
-      nombre
-      correo
-    }
-  }
-`;
-
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem('token'));
 
-  const { loading, error, data, refetch } = useQuery(GET_CURRENT_USER, {
+  const { loading, error, refetch } = useQuery(GET_CURRENT_USER_BASIC, {
     skip: !isAuthenticated,
     fetchPolicy: 'network-only',
-    errorPolicy: 'all' // Capturar todos los errores
+    errorPolicy: 'all'
   });
 
   const handleLoginSuccess = () => {
@@ -34,12 +25,10 @@ function App() {
     setIsAuthenticated(false);
   };
 
-  // Si no está autenticado, mostrar login
   if (!isAuthenticated) {
     return <Login onLoginSuccess={handleLoginSuccess} />;
   }
 
-  // Si está autenticado, mostrar dashboard
   if (loading) return (
     <div style={{ 
       display: 'flex', 
@@ -57,7 +46,6 @@ function App() {
   if (error) {
     console.error("Error en App al obtener usuario:", error);
     
-    // Si es error de autenticación o usuario inactivo, hacer logout
     if (error.message.includes('No autenticado') || error.message.includes('inactivo')) {
       handleLogout();
       return null;
@@ -97,7 +85,7 @@ function App() {
     );
   }
 
-  return <Dashboard user={data.me} onLogout={handleLogout} />;
+  return <Dashboard onLogout={handleLogout} />;
 }
 
 export default App;
